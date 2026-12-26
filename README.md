@@ -50,3 +50,7 @@ On Firebase the page loads MediaPipe from public CDNs (jsDelivr and Google's mod
 4. From the repository folder: `firebase deploy --only hosting,firestore:rules`
 
 The site is then at `https://YOUR-PROJECT-ID.web.app`.
+
+### Or host on GitHub Pages (free)
+
+The workflow in `.github/workflows/pages.yml` publishes the `web/` folder on every push to `main`. One-time setup: repository **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site is then at https://zeexin2005.github.io/SignLent/
