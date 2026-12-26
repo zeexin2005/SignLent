@@ -40,24 +40,13 @@ Roles: **learner** (learn, practise, quiz, groups), **teacher** (add signs, reco
 
 The same page also runs as a claude.ai artifact, where it uses the artifact's built-in `user` and `db` instead.
 
-### Publish on GitHub Pages
+### Host on Firebase Hosting (free)
 
-Repository Settings → Pages → Source: **Deploy from a branch**, Branch: `main`, folder `/web` is not offered, so either move `web/` to `docs/` and pick `/docs`, or use a GitHub Actions static deploy of `web/`.
+On Firebase the page loads MediaPipe from public CDNs (jsDelivr and Google's model storage), so the hosting bandwidth stays small.
 
-## How the AI works
+1. Install Node.js, then `npm install -g firebase-tools`.
+2. `firebase login`
+3. Put your project id in `.firebaserc` and your web config in `web/firebase-config.js`.
+4. From the repository folder: `firebase deploy --only hosting,firestore:rules`
 
-1. MediaPipe Hand Landmarker finds 21 points on each hand.
-2. Each hand is centred on the wrist and scaled to size 1, giving 63 numbers per hand; a left slot, a right slot and two presence flags make 128 features.
-3. A small neural network (128 → 128 → 64 → signs) picks the sign. Test accuracy on the MyWSL2023 test folder: 97.9% (477 photos, 10 static signs, 5 signers).
-
-The model judges hand shape and position in a single frame, not movement. It supports practice and does not replace a Deaf instructor.
-
-## Credits and licences
-
-- Sign data: **MyWSL2023, Malaysian Words Sign Language Dataset**, Rina Tasia Johari, Rizauddin Ramli, Zuliani Zulkoffli, Nizaroyani Saibani (Universiti Kebangsaan Malaysia). CC BY 4.0. https://doi.org/10.17632/cmpv6vj6vh.4
-- `web/mp/`: **MediaPipe Tasks Vision 1.4.0** and the Hand Landmarker model, © Google, Apache License 2.0 (`hand_landmarker.json` is the `hand_landmarker.task` file stored as base64).
-- `web/base.json` and `web/weights.json` are hand-point features and model weights derived from MyWSL2023; no photos are included.
-
-## Terms
-
-We say "Deaf" / "Pekak" / "聋人" and "the Deaf community". Please avoid "deaf-mute" / "bisu" / "聋哑": many Deaf people can speak, and BIM is a complete language.
+The site is then at `https://YOUR-PROJECT-ID.web.app`.

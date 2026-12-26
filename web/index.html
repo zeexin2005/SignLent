@@ -740,11 +740,14 @@ function loadAI(){
     const bar=$('loadBar'),txt=$('loadTxt'),TOTAL=14754812+10425486+520394;let got=0;
     bar.hidden=false;say('cLoad','think');
     const tick=b=>{got+=b;bar.firstElementChild.style.width=Math.min(100,got/TOTAL*100)+'%';txt.textContent=`${t('loading')}… ${(got/1e6).toFixed(1)} / ${(TOTAL/1e6).toFixed(1)} MB`};
-    const base=new URL('mp/',location.href).href;
-    const [wasm,taskJ,wj]=await Promise.all([fetchProgress(base+'vision_wasm_internal.wasm',tick),fetchProgress(base+'hand_landmarker.json',tick),fetchProgress('weights.json',tick)]);
+    // on Firebase Hosting / GitHub Pages the big MediaPipe files come from public CDNs, so hosting bandwidth stays small
+    const CDN=!!window.SIGNLENT_FIREBASE;
+    const base=CDN?'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm/':new URL('mp/',location.href).href;
+    const taskUrl=CDN?'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task':new URL('mp/hand_landmarker.json',location.href).href;
+    const [wasm,taskJ,wj]=await Promise.all([fetchProgress(base+'vision_wasm_internal.wasm',tick),fetchProgress(taskUrl,tick),fetchProgress('weights.json',tick)]);
     NET=JSON.parse(new TextDecoder().decode(wj));baseNet=NET;if(liveModel)NET=netFrom(liveModel);
-    const task=Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(taskJ)).b64),c=>c.charCodeAt(0));
-    const {HandLandmarker}=await import('./mp/vision_bundle.js');
+    const task=CDN?taskJ:Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(taskJ)).b64),c=>c.charCodeAt(0));
+    const {HandLandmarker}=await import(CDN?'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs':'./mp/vision_bundle.js');
     const wasmUrl=URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}));
     const fs={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:wasmUrl};
     const opts=d=>({baseOptions:{modelAssetBuffer:task,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.3,minTrackingConfidence:.3});
