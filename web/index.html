@@ -528,7 +528,7 @@ const KF={"air":{"R":[[0.0,0.0,0.0],[-0.07699999958276749,-0.18799999356269836,0
 const SPEC={air:{at:{R:[124,204]},roll:-3,pitch:.4},demam:{at:{R:[92,62]},roll:0,pitch:0},dengar:{at:{R:[50,108]},roll:0,pitch:.19},makan:{at:{R:[108,132]},ref:'tips',roll:19.6,pitch:0},minum:{at:{R:[62,112]},roll:19.9,pitch:-.12},salah:{at:{R:[124,164]},roll:0,pitch:0},saya:{at:{L:[118,232]},roll:-3.7,pitch:.1},senyap:{at:{R:[120,126]},ref:8,roll:4.1,pitch:0},tidur:{at:{R:[72,146]},roll:-29.9,pitch:0},waktu:{at:{L:[142,236],R:[100,196]},roll:5.2,pitch:-.08},wave:{at:{R:[0,150]},roll:0,pitch:0,size:72}};
 KF.cover={L:KF.demam.R.map(p=>[-p[0],p[1],p[2]]),R:KF.demam.R};KF.peek=KF.cover;
 SPEC.cover={at:{L:[98,92],R:[142,92]},rot:{L:.55,R:-.55},hold:1,size:74};SPEC.peek={at:{L:[98,92],R:[178,238]},rot:{L:.55,R:-.2},hold:1,size:74};
-SPEC.cover.at={L:[92,104],R:[150,96]};SPEC.peek.at={L:[92,104],R:[180,236]};SPEC.cover.arm=SPEC.peek.arm={L:'R',R:'L'};
+SPEC.wave.at={R:[24,128]};SPEC.cover.at={L:[92,104],R:[150,96]};SPEC.peek.at={L:[92,104],R:[180,236]};SPEC.cover.arm=SPEC.peek.arm={L:'R',R:'L'};
 const FING=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]],FW=[13,11.5,12,11,9],PALM=[0,1,2,5,9,13,17];
 const NS='http://www.w3.org/2000/svg',el=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
 // SignLent mascot palette
@@ -555,7 +555,7 @@ function fingerShape(pts,ws){
 // fingers: [chain, half-widths at each joint]
 const FDEF=[[[1,2,3,4],[10.5,9.4,8.2,7.4]],[[5,6,7,8],[7.6,7.2,6.6,6.2]],[[9,10,11,12],[7.8,7.4,6.8,6.4]],[[13,14,15,16],[7.4,7,6.4,6]],[[17,18,19,20],[6.6,6.1,5.6,5.2]]];
 // shoulders on screen: the avatar's right hand is on the viewer's left
-const SHOULDER={R:[56,186],L:[184,186]};
+const SHOULDER={R:[76,183],L:[164,183]};
 // the head is the artwork from the character sheet; positions below are in the avatar's coordinates
 const REST={R:KF.demam.R,L:KF.demam.R.map(p=>[-p[0],p[1],p[2]])};
 const SKIN_F='#FEEADB',HS=.36,HEAD={x:120+(18-305)*HS,y:152+(18-505)*HS,w:514*HS,h:496*HS,eyes:[[92,108],[150,97.5]],mouth:[124.3,125.4]};
@@ -572,17 +572,17 @@ class Isya{
     this.anim=anim;this.mood=mood;this.t0=performance.now()+Math.random()*400;
     const n=Isya.n=(Isya.n||0)+1,id=this.gid='i'+n;
     const svg=this.svg=el('svg',{viewBox:'-20 -26 280 286',class:'av',role:'img'});
-    svg.innerHTML=`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SKIN_L}"/><stop offset="1" stop-color="${SKIN_D}"/></linearGradient><linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D9C6"/><stop offset="1" stop-color="#EBC3AA"/></linearGradient><clipPath id="${id}t"><path d="M18 262C18 212 46 172 94 160H146C194 172 222 212 222 262Z"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-40" y="-40" width="320" height="340"><rect x="-40" y="-40" width="320" height="340" fill="#fff"/><g clip-path="url(#${id}t)" fill="#000"><circle cx="66" cy="194" r="21"/><circle cx="174" cy="194" r="21"/></g></mask></defs>
+    svg.innerHTML=`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SKIN_L}"/><stop offset="1" stop-color="${SKIN_D}"/></linearGradient><linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D9C6"/><stop offset="1" stop-color="#EBC3AA"/></linearGradient><clipPath id="${id}t"><path d="M48 264C50 228 54 198 72 178C80 170 88 164 99 161H141C152 164 160 170 168 178C186 198 190 228 192 264Z"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-40" y="-40" width="320" height="340"><rect x="-40" y="-40" width="320" height="340" fill="#fff"/><g clip-path="url(#${id}t)" fill="#000"><circle cx="82" cy="190" r="18"/><circle cx="158" cy="190" r="18"/></g></mask></defs>
 <path d="M108 136h24v26c0 6-5 10-12 10s-12-4-12-10z" fill="${SKIN_D}" stroke="${LINE}" stroke-width="2.6"/>`;
     const head=this.head=el('g');
     head.innerHTML=`<image href="isya_head.png" x="${HEAD.x}" y="${HEAD.y}" width="${HEAD.w}" height="${HEAD.h}" preserveAspectRatio="none"/>
 <g class="mouthfix"></g><g class="blink" visibility="hidden">${HEAD.eyes.map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="9.6" ry="12" fill="${SKIN_F}"/><path d="M${x-8} ${y+1}q8 6 16 0" fill="none" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`).join('')}</g>`;
     svg.append(head);
-    const torso=el('g');
+    const torso=this.torso=el('g');
     torso.innerHTML=`<g clip-path="url(#${id}t)"><rect x="14" y="150" width="212" height="120" fill="${C_W}"/><path d="M14 262C90 258 160 240 226 210V270H14Z" fill="${C_M}"/><path d="M14 270C100 266 170 254 226 236V270Z" fill="${C_D}"/><path d="M14 252C90 248 160 230 226 200" fill="none" stroke="#fff" stroke-width="5"/></g>
-<path d="M18 262C18 212 46 172 94 160H146C194 172 222 212 222 262" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linejoin="round"/>
-<path d="M94 160q26 17 52 0" fill="none" stroke="${C_D}" stroke-width="7" stroke-linecap="round"/><path d="M94 160q26 17 52 0" fill="none" stroke="${LINE}" stroke-width="1.6" opacity=".6"/>
-<image href="isya_logo.png" x="100" y="178" width="40" height="37.4"/>`;
+<path d="M48 264C50 228 54 198 72 178C80 170 88 164 99 161H141C152 164 160 170 168 178C186 198 190 228 192 264" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M99 161q21 15 42 0" fill="none" stroke="${C_D}" stroke-width="6.5" stroke-linecap="round"/><path d="M99 161q21 15 42 0" fill="none" stroke="${LINE}" stroke-width="1.6" opacity=".6"/>
+<image href="isya_logo.png" x="103" y="180" width="34" height="31.8"/>`;
     svg.append(torso);
     this.hands=el('g',{class:'hands'});svg.append(this.hands);
     box.replaceChildren(svg);
@@ -625,15 +625,15 @@ class Isya{
     for(const h of this.H){
       const size=sp.size||(this.sign==='waktu'?78:this.sign==='saya'?80:88),sc=size/88;
       const key=h.idle?null:place(h.pts,sp.at[h.side]||Object.values(sp.at)[0],sp.ref,size,sp.rot?sp.rot[h.side]:rot);
-      const rest=place(REST[h.side],h.side==='R'?[30,298]:[210,298],'palm',46,0),kk=h.idle?0:k;
+      const rest=place(REST[h.side],h.side==='R'?[56,300]:[184,300],'palm',46,0),kk=h.idle?0:k;
       const P=h.idle?rest:key.map((p,i)=>[rest[i][0]+(p[0]-rest[i][0])*kk,rest[i][1]+(p[1]-rest[i][1])*kk,p[2]]);
       const Q=P.map(p=>[p[0],p[1]]),hs=Math.max(.55,Math.hypot(Q[9][0]-Q[0][0],Q[9][1]-Q[0][1])/(size*.45))*sc;
       // arm: shoulder, elbow, wrist, with a short T-shirt sleeve
-      const S=SHOULDER[(sp.arm&&sp.arm[h.side])||h.side],aw=11.5*sc,E=elbowOf(S,Q[0],60,62),Cc=sub(mul(E,2),mul(add(S,Q[0]),.5));
+      const S=SHOULDER[(sp.arm&&sp.arm[h.side])||h.side],aw=9.5*sc,E=elbowOf(S,Q[0],60,62),Cc=sub(mul(E,2),mul(add(S,Q[0]),.5));
       const armD=`M${fx(S)}Q${fx(Cc)} ${fx(Q[0])}`;
       h.armO.setAttribute('d',armD);h.armO.setAttribute('stroke-width',(2*aw+5.6).toFixed(1));
       h.armF.setAttribute('d',armD);h.armF.setAttribute('stroke-width',(2*aw).toFixed(1));
-      const sw=16.5*sc,S0=add(S,[S[0]<120?8:-8,6]),sE=add(S,mul(sub(E,S),.46)),sB=add(S,mul(sub(E,S),.34));
+      const sw=13.5*sc,S0=add(S,[S[0]<120?6:-6,5]),sE=add(S,mul(sub(E,S),.46)),sB=add(S,mul(sub(E,S),.34));
       h.slO.setAttribute('d',`M${fx(S0)}L${fx(sE)}`);h.slO.setAttribute('stroke-width',(2*sw+5.6).toFixed(1));
       h.slF.setAttribute('d',`M${fx(S0)}L${fx(sE)}`);h.slF.setAttribute('stroke-width',(2*sw).toFixed(1));
       const bD=`M${fx(sB)}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55)))}`;h.slB.setAttribute('d',bD);h.slB.setAttribute('stroke-width',(2*sw-1).toFixed(1));h.slBO.setAttribute('d',`M${fx(add(sB,mul(nrm(sub(E,S)),-1.6)))}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55+1.6)))}`);h.slBO.setAttribute('stroke-width',(2*sw+5.6).toFixed(1));
@@ -672,7 +672,10 @@ class Isya{
       back.forEach(f=>draw(f,true));h.hand.append(h.pg);fwd.forEach(f=>draw(f,false));
     }
     const tilt=(sp.roll||0)*k*(st.left?-1:1),nod=(sp.pitch||0)*k*26;
-    this.head.setAttribute('transform',(nod?`translate(0 ${(nod*.35).toFixed(1)}) `:'')+(tilt?`rotate(${tilt.toFixed(1)} 120 150)`:''));
+    // breathing and a little sway, so the body never stands frozen
+    const br=still?0:Math.sin((now-this.t0)/700),sway=still?0:Math.sin((now-this.t0)/1300);
+    this.torso.setAttribute('transform',`rotate(${(sway*.8).toFixed(2)} 120 264) translate(0 ${(br*.6).toFixed(2)})`);
+    this.head.setAttribute('transform',`translate(${(sway*1.1).toFixed(2)} ${(nod*.35-br*1.1).toFixed(2)}) rotate(${(tilt+sway*1.4).toFixed(2)} 120 150)`);
     this.head.querySelector('.blink').setAttribute('visibility',!still&&(now/1000)%4.2<.13?'visible':'hidden');
   }
 }
