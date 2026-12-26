@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SignLent</title>
+<meta name="claude:search" content="SignLent is a playful web platform for learning basic Bahasa Isyarat Malaysia (BIM, Malaysian Sign Language). A friendly cartoon mascot demonstrates ten everyday signs with hand shapes rebuilt from detected hand keypoints, an on-device AI checks your signing through the camera or a photo, and there is a picture quiz and a four-week practice group plan. Teal, mobile-first app layout in Malay, English and Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+SC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1f21);--soft:light-dark(#e9f7f5,#12302f);--line:light-dark(#cfe7e3,#24484a);--ink:light-dark(#0f2e30,#e6f4f2);--mute:light-dark(#4b6b6c,#a6c4c1);--deep:light-dark(#006068,#7fd8cf);--teal:#008080;--mint:#20b8a8;--acc:light-dark(#e2553a,#ff8a6e);--ok:light-dark(#0a7d4f,#5fd39b);--bad:light-dark(#b3261e,#ff8f86);--card:light-dark(#ffffff,#102a2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-contrast]{--ink:light-dark(#000,#fff);--mute:light-dark(#1d3a3b,#dff);--line:light-dark(#2c5557,#9cc);--deep:light-dark(#00454b,#a8fff4)}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(100% * var(--fs,1));scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Nunito,"Noto Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;color:var(--deep);font-weight:900}
+h1{font-size:clamp(2rem,6vw,3.25rem)}h2{font-size:clamp(1.45rem,4vw,2rem)}h3{font-size:1.2rem}
+p{margin:0 0 .8em;max-width:65ch}
+button,.btn{font:inherit;font-weight:800;min-height:48px;padding:10px 20px;border-radius:14px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+.btn{background:var(--teal);color:#fff}.btn.alt{background:transparent;color:var(--deep);border-color:var(--teal)}.btn.light{background:#fff;color:#006068}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+svg.i{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.small{font-size:.85rem;color:var(--mute)}
+[hidden]{display:none!important}
+.av{display:block;width:100%;height:auto}
+.bubble{position:relative;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:10px 14px;font-weight:800;font-size:1.05rem;box-shadow:0 4px 0 var(--line)}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:none}}
+.pop{animation:pop .35s ease-out}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:900;font-size:1.45rem;letter-spacing:-.01em}
+.brand img{width:34px;height:36px}.brand b{color:var(--deep)}.brand i{font-style:normal;color:var(--mint)}
+nav.top{display:none;gap:4px;margin-left:auto}
+nav a{color:var(--ink);text-decoration:none;font-weight:800;border-radius:12px}
+nav.top a{padding:10px 12px;white-space:nowrap}@media(max-width:1200px){nav.top a{padding:8px 8px;font-size:.95rem}}nav a[aria-current=page]{color:var(--deep);background:var(--soft)}
+.hd-tools{display:flex;gap:6px;margin-left:auto}
+.hd-tools>button{min-height:44px;padding:8px 12px;background:var(--soft);color:var(--deep)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
+.seg button{min-height:40px;padding:6px 10px;background:transparent;color:var(--deep);border-radius:11px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+@media(min-width:900px){nav.top{display:flex}.hd-tools{margin-left:12px}}
+@media(max-width:420px){.brand span{display:none}}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:.75rem;min-height:56px;justify-content:center}
+nav.tabs svg.i{width:1.6em;height:1.6em}
+@media(min-width:900px){nav.tabs{display:none}}
+main{padding-bottom:96px}@media(min-width:900px){main{padding-bottom:40px}}
+</style>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="SignLent"><img src="icon.webp" alt=""><span><b>Sign</b><i>Lent</i></span></a>
+    <nav class="top" aria-label="Menu">
+      <a href="#home" data-t="nHome">Utama</a><a href="#learn" data-t="nLearn">Belajar</a><a href="#practice" data-t="nPractice">Latih AI</a><a href="#quiz" data-t="nQuiz">Kuiz</a><a href="#groups" data-t="nGroups">Kumpulan</a><a href="#about" data-t="nAbout">Tentang</a><a href="#studio" class="r-teacher" hidden data-t="nStudio">Studio</a><a href="#admin" class="r-admin" hidden data-t="nAdmin">Pentadbir</a>
+    </nav>
+    <div class="hd-tools">
+      <div class="seg" role="group" aria-label="Bahasa / Language / 语言"><button data-lang="bm" lang="ms">BM</button><button data-lang="en" lang="en">EN</button><button data-lang="zh" lang="zh-Hans">中文</button></div>
+      <button id="setBtn" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<style>
+#gate{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,#006068 0%,#008080 55%,#20b8a8 100%);color:#fff;display:grid;place-items:center;padding:24px;overflow:auto}
+#gate .gbox{width:min(460px,100%);text-align:center}
+#gate .gav{width:min(220px,60vw);margin:0 auto}
+#gate h1{color:#fff;margin:8px 0}
+#gate p{color:#e7fbf8;margin:0 auto 14px}
+#gate .card2{background:var(--bg);color:var(--ink);border-radius:22px;padding:18px;text-align:left;box-shadow:0 12px 30px rgba(0,40,44,.3)}
+#gate .roles{display:grid;gap:8px;margin:10px 0 14px}
+#gate .roles label{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font-weight:800}
+#gate .roles label:has(input:checked){border-color:var(--teal);background:var(--soft)}
+#gate .roles input{width:20px;height:20px;accent-color:var(--teal)}
+#gate .roles small{display:block;font-weight:600;color:var(--mute)}
+#gate .btn{width:100%}
+#gate .seg{justify-content:center;margin:0 auto 12px;width:max-content;background:rgba(255,255,255,.2)}
+#gate .seg button{color:#fff}
+body.locked{overflow:hidden}
+</style>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gT1">
+  <div class="gbox">
+    <div class="seg" role="group" aria-label="Bahasa / Language / 语言"><button data-lang="bm" lang="ms">BM</button><button data-lang="en" lang="en">EN</button><button data-lang="zh" lang="zh-Hans">中文</button></div>
+    <div class="gav" id="gateAv"></div>
+    <h1 id="gT1">SignLent</h1>
+    <p data-t="gSub">Belajar Bahasa Isyarat Malaysia</p>
+    <div class="card2" id="gateCard"></div>
+  </div>
+</div>
+<main>
+<!-- HOME -->
+<style>
+.hero{background:linear-gradient(160deg,#006068 0%,#008080 55%,#20b8a8 100%);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:center;min-height:min(62vh,520px);padding-block:28px}
+.hero h1{color:#fff}.hero p{font-size:1.15rem;color:#e7fbf8}
+.hero .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.stagehero{position:relative;justify-self:center;width:min(100%,380px);display:flex;flex-direction:column;align-items:center}
+.stagehero .disc{position:absolute;inset:22% 4% 0;border-radius:50%;background:rgba(255,255,255,.16)}
+.stagehero .av{position:relative;animation:bob 3.2s ease-in-out infinite}
+#heroAv{width:100%}
+.stagehero .bubble{position:relative;order:-1;max-width:90%;margin-bottom:14px;text-align:center}
+.stagehero .bubble::after{content:"";position:absolute;left:calc(50% - 10px);bottom:-12px;border:10px solid transparent;border-top-color:var(--card);border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.stat{background:var(--soft);border-radius:18px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:900;color:var(--deep);line-height:1}
+.stat span{font-size:.88rem;color:var(--mute);font-weight:700}
+.stat.acc b{color:var(--acc)}
+.today{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;margin-bottom:24px}
+.today .avbox{background:var(--soft);border-radius:16px}
+.today .word{font-size:2.2rem;font-weight:900;color:var(--deep);line-height:1}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 32px;padding:0;list-style:none}
+.how li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 8px;border-radius:18px;background:var(--soft);font-weight:900;color:var(--deep);font-size:1.05rem}
+.how svg.i{width:2.2rem;height:2.2rem;color:var(--teal)}
+.how li:nth-child(odd) svg.i{color:var(--acc)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr;min-height:0;padding-block:18px}.stagehero{width:min(76vw,300px);order:-1}.stat{padding:12px}.stat span{font-size:.8rem}.today{grid-template-columns:120px minmax(0,1fr)}.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="v-home" class="view">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1 data-t="heroT">Belajar Bahasa Isyarat Malaysia</h1>
+      <p data-t="heroP">10 isyarat asas. Latih dengan AI. Belajar bersama rakan.</p>
+      <div class="row"><a class="btn light" href="#learn" data-t="ctaLearn">Mula belajar</a><a class="btn alt" style="color:#fff;border-color:#fff" href="#practice" data-t="ctaPractice">Latih dengan AI</a></div>
+    </div>
+    <div class="stagehero"><div class="disc"></div><div id="heroAv"></div><div class="bubble" id="heroBubble" data-t="hi">Hai! Saya Isya.</div></div>
+  </div></div>
+  <div class="wrap">
+    <div class="acct" id="acct"></div>
+    <div class="stats">
+      <div class="stat"><b id="stPassed">0/10</b><span data-t="stPassed">isyarat lulus AI</span></div>
+      <div class="stat acc"><b id="stStreak">0</b><span data-t="stStreak">hari berturut-turut</span></div>
+      <div class="stat"><b id="stQuiz">–</b><span data-t="stQuiz">markah kuiz terbaik</span></div>
+    </div>
+    <h2 data-t="todayT">Isyarat hari ini</h2>
+    <div class="today" id="today"></div>
+    <ol class="how">
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-t="h1">Lihat</span></li>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg><span data-t="h2">Cuba</span></li>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-t="h3">AI semak</span></li>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span data-t="h4">Kongsi</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- LEARN -->
+<style>
+.pagehead{padding-block:24px 6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;background:var(--soft);color:var(--deep);border:2px solid transparent;font-weight:800}
+.chip[aria-pressed=true]{background:var(--teal);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:14px;margin-bottom:28px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:0;overflow:hidden;text-align:center;color:var(--ink);display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card .avbox{background:var(--soft);padding:6px 6px 0}
+.card .cb{padding:8px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+.card .w{font-size:1.35rem;font-weight:900;color:var(--deep);line-height:1.1}
+.card .g{color:var(--mute);font-weight:700;font-size:.9rem}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:800;border-radius:999px;padding:2px 10px;margin-top:4px}
+.b-pass{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+:root[data-left] .av .hands{transform:scale(-1,1);transform-origin:120px 0}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,30,32,.55);display:grid;place-items:end center}
+.sheet .panel{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px clamp(16px,4vw,28px) calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.sheet{place-items:center}.sheet .panel{border-radius:24px}}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.detail .avbox{background:var(--soft);border-radius:20px}
+.steps{counter-reset:k;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:k;display:grid;grid-template-columns:2rem 1fr;gap:10px;margin-bottom:8px;font-size:1.05rem}
+.steps li::before{content:counter(k);width:2rem;height:2rem;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;display:grid;place-items:center}
+.bubble.steps-b{margin-bottom:14px;font-weight:700}
+.x{background:var(--soft);color:var(--deep);min-height:44px;padding:8px 12px;float:right}
+@media(max-width:600px){.detail{grid-template-columns:1fr}.detail .avbox{max-width:300px;margin:0 auto;width:100%}}
+</style>
+<section id="v-learn" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="lT">Belajar isyarat</h1></div>
+    <div class="filters" id="filters" role="group"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<!-- PRACTICE -->
+<style>
+.prac{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-bottom:28px}
+.stage{position:relative;background:#062e31;border-radius:22px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;color:#d8f3ef}
+.stage video,.stage img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage video{transform:scaleX(-1)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage .msg{position:relative;text-align:center;padding:20px;max-width:30ch;font-weight:700}
+.stage .msg svg.i{width:3rem;height:3rem;color:var(--mint)}
+.ring{--p:0;position:absolute;right:14px;top:14px;width:64px;height:64px;border-radius:50%;background:conic-gradient(#5fd39b calc(var(--p)*1%),rgba(255,255,255,.25) 0);display:grid;place-items:center}
+.ring::after{content:"";width:46px;height:46px;border-radius:50%;background:rgba(6,46,49,.85)}
+.ring.ok{background:#0a7d4f}.ring.ok::after{content:"✓";color:#fff;font-size:28px;font-weight:900;display:grid;place-items:center;background:transparent}
+.coach{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:10px}
+.coach .avbox{background:var(--soft);border-radius:18px}
+.coach .bubble::before{content:"";position:absolute;left:-12px;top:22px;border:10px solid transparent;border-right-color:var(--line);border-left:0}
+.coach .bubble.ok{border-color:var(--ok);color:var(--ok)}
+.coach .w{font-size:1.6rem;font-weight:900;color:var(--deep);line-height:1.1}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-weight:700;margin:6px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--mint);width:0}
+.bar .tr{background:var(--soft);border-radius:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctrl label.btn{position:relative}
+.ctrl input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sw{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.sw input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.load{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:8px 0}.load i{display:block;height:100%;background:var(--teal);width:0}
+.picker{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.picker .chip{flex:none}
+details{margin-top:12px;color:var(--mute)}details summary{cursor:pointer;font-weight:800;color:var(--deep);min-height:36px}
+@media(max-width:860px){.prac{grid-template-columns:1fr}.prac>div:last-child{order:-1}}
+</style>
+<section id="v-practice" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="pT">Latih dengan AI</h1></div>
+    <div class="picker" id="picker" role="group"></div>
+    <div class="prac">
+      <div>
+        <div class="stage" id="stage">
+          <video id="vid" playsinline muted hidden></video>
+          <img class="photo" id="photo" alt="" hidden>
+          <canvas id="ov"></canvas>
+          <div class="msg" id="stageMsg"><svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><div data-t="camIdle">Video diproses dalam peranti ini sahaja.</div></div>
+          <div class="ring" id="ring" hidden></div>
+        </div>
+        <div class="load" id="loadBar" hidden><i></i></div>
+        <div class="small" id="loadTxt"></div>
+        <div class="ctrl">
+          <button class="btn" id="camBtn"><svg class="i" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span data-t="camOn">Buka kamera</span></button>
+          <label class="btn alt"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span data-t="upload">Muat naik foto</span><input type="file" id="file" accept="image/*" aria-label="Photo"></label>
+          <button class="btn" id="nextBtn" hidden data-t="next">Seterusnya</button>
+        </div>
+        <label class="sw"><input type="checkbox" id="flip"><span data-t="flipL">Terbalikkan imej untuk AI</span></label>
+      </div>
+      <div>
+        <div class="coach"><div class="avbox" id="coachAv"></div><div><div class="w" id="coachW"></div><div class="bubble" id="coachB" role="status"></div></div></div>
+        <ol class="steps" id="pSteps"></ol>
+        <div id="bars"></div>
+        <details><summary data-t="aboutAI">Tentang AI ini</summary><p data-t="aiNote">AI menilai bentuk tangan dalam satu gambar, belum pergerakan. Ia membantu latihan, bukan pengganti guru Pekak.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<style>
+.quiz{max-width:640px;margin:0 auto 28px}
+.qav{width:min(100%,280px);margin:4px auto 14px;background:var(--soft);border-radius:24px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{background:var(--card);border:2px solid var(--line);color:var(--ink);font-size:1.2rem;min-height:60px}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}
+.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card));color:var(--bad)}
+.qtop{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--mute);margin-bottom:6px}
+.dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--teal)}
+.qres{text-align:center;padding:12px 0}.qres b{font-size:3.2rem;color:var(--deep);display:block;font-weight:900}
+.fb{min-height:2.4em;font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px}
+</style>
+<section id="v-quiz" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="qT">Kuiz: teka isyarat</h1></div>
+    <div class="quiz" id="quiz"></div>
+  </div>
+</section>
+
+<!-- GROUPS -->
+<style>
+.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:8px 0 28px}
+.week{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.week .n{font-weight:900;color:var(--acc);font-size:.9rem}
+.week h3{margin:.2em 0 .5em}
+.week label{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;margin:8px 0;cursor:pointer}
+.week input{width:22px;height:22px;accent-color:var(--teal);margin:2px 0 0}
+.week .pb{height:8px;background:var(--soft);border-radius:4px;margin-top:10px;overflow:hidden}.week .pb i{display:block;height:100%;background:var(--mint)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 28px;padding:0;list-style:none}
+.rules li{display:flex;flex-direction:column;gap:6px;background:var(--soft);border-radius:18px;padding:14px}
+.rules svg.i{width:2rem;height:2rem;color:var(--teal)}
+.rules b{color:var(--deep)}
+@media(max-width:980px){.weeks,.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.weeks{grid-template-columns:1fr}}
+</style>
+<section id="v-groups" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="gT">Kumpulan latihan 4 minggu</h1><p data-t="gP">5–6 orang, saling memantau.</p></div>
+    <div class="weeks" id="weeks"></div>
+    <h2 data-t="rT">Etika mesra Pekak</h2>
+    <ul class="rules" id="rules"></ul>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 28px;margin-bottom:28px}
+.about section{border-top:5px solid var(--mint);padding-top:12px}
+.note{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-left:6px solid var(--acc);border-radius:10px;padding:12px 16px;margin:12px 0 18px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px}.kv b{color:var(--deep)}
+.feats{display:grid;gap:10px;padding:0;list-style:none;margin:0}
+.feats li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.feats svg.i{width:1.6rem;height:1.6rem;color:var(--teal)}
+@media(max-width:760px){.about{grid-template-columns:1fr}}
+</style>
+<section id="v-about" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="aT">Tentang SignLent</h1><p data-t="aP">Projek komuniti biasiswa oleh pelajar Universiti Sains Malaysia.</p></div>
+    <div class="note" data-t="draft">Draf: isyarat belum disemak oleh guru Pekak.</div>
+    <div class="about">
+      <section><h3 data-t="a5">Reka bentuk mesra Pekak</h3><ul class="feats" id="feats"></ul></section>
+      <section><h3 data-t="a6">Siapa Isya?</h3><p data-t="a6p">Isya ialah watak kartun SignLent.</p></section>
+      <section><h3 data-t="a1">Model AI</h3><div class="kv" id="aiFacts"></div></section>
+      <section><h3 data-t="a2">Data dan penghargaan</h3><p data-t="a2p">MyWSL2023.</p><p><a href="https://doi.org/10.17632/cmpv6vj6vh.4">doi.org/10.17632/cmpv6vj6vh.4</a></p><p class="small">MediaPipe Hand Landmarker © Google, Apache License 2.0.</p></section>
+      <section><h3 data-t="a3">Privasi</h3><p data-t="a3p">Kamera diproses dalam pelayar anda.</p></section>
+      <section><h3 data-t="a4">Istilah</h3><p data-t="a4p">Kami menggunakan “Pekak”.</p></section>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHER STUDIO -->
+<style>
+.acct{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border-radius:16px;padding:10px 14px;margin:8px 0 18px;font-weight:700}
+.acct .role{background:var(--teal);color:#fff;border-radius:999px;padding:2px 12px;font-size:.85rem}
+.scroll{overflow-x:auto}#studioBody:not([hidden]){display:flex;flex-direction:column}#studioBody .two{order:-1;margin-bottom:8px}
+.tbl{width:100%;border-collapse:collapse;margin:8px 0 20px;min-width:560px}
+.tbl th{text-align:left;font-size:.85rem;color:var(--mute);padding:6px 8px;border-bottom:2px solid var(--line)}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl td b{color:var(--deep)}
+.tbl button{min-height:40px;padding:6px 12px;font-size:.9rem}
+.panel2{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:20px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.fld{display:grid;gap:4px;margin-bottom:10px;font-weight:700}
+.fld input,.fld select,.fld textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.fld textarea{min-height:64px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 20px}
+.kpi div{background:var(--soft);border-radius:16px;padding:12px 14px}.kpi b{display:block;font-size:2rem;font-weight:900;color:var(--deep);line-height:1}.kpi span{font-size:.85rem;color:var(--mute);font-weight:700}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:800;background:var(--soft);color:var(--mute)}
+.pill.on{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.timeline{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.timeline li{display:grid;grid-template-columns:7.5em 1fr;gap:10px;font-size:.95rem}
+.timeline time{color:var(--mute);font-weight:700}
+@media(max-width:860px){.two{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+</style>
+<section id="v-studio" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><a class="btn alt r-admin" hidden href="#admin" data-t="nAdmin" style="float:right">Pentadbir</a><h1 data-t="stT">Studio guru</h1><p data-t="stP">Tambah isyarat baharu, rakam contoh, latih AI dan terbitkan terus kepada pelajar.</p></div>
+    <div id="studioGate"></div>
+    <div id="studioBody" hidden>
+      <div class="ctrl"><button class="btn" id="newSignBtn" data-t="stNew">+ Isyarat baharu</button></div>
+      <div class="scroll"><table class="tbl"><thead><tr><th data-t="thSign">Isyarat</th><th data-t="thSamples">Contoh</th><th data-t="thPeople">Orang</th><th data-t="thAI">AI</th><th data-t="thPub">Diterbitkan</th><th></th></tr></thead><tbody id="signRows"></tbody></table></div>
+      <div class="two">
+        <div class="panel2">
+          <h2 data-t="recT">Rakam contoh</h2>
+          <div class="fld"><span data-t="recQuick">Taip perkataan baharu untuk dilatih</span><div style="display:flex;gap:8px"><input id="quickWord" placeholder="terima kasih" style="flex:1"><button class="btn" id="quickAdd" data-t="recAdd">Tambah</button></div></div><div class="fld"><span data-t="recSign">Isyarat</span><select id="recSign"></select></div>
+          <div class="stage" id="rStage"><video id="rVid" playsinline muted hidden></video><canvas id="rOv"></canvas><div class="msg" id="rMsg"><div data-t="recIdle">Buka kamera, kemudian tekan Rakam. Hanya titik tangan disimpan, bukan video.</div></div></div>
+          <div class="load"><i id="rBar"></i></div>
+          <div class="small" id="rTxt"></div>
+          <div class="ctrl"><button class="btn" id="rCam" data-t="camOn">Buka kamera</button><button class="btn alt" id="rRec" disabled data-t="recGo">Rakam 50</button></div>
+        </div>
+        <div class="panel2">
+          <h2 data-t="trT">Latih AI</h2>
+          <p data-t="trP">Latih semula dengan 10 isyarat asal dan semua contoh rakaman. Model baharu terus digunakan oleh pelajar.</p>
+          <div class="ctrl"><button class="btn" id="trainBtn" data-t="trGo">Latih sekarang</button></div>
+          <div class="load"><i id="tBar"></i></div>
+          <div id="tOut" class="small"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="v-admin" class="view" hidden>
+  <div class="wrap">
+    <div class="pagehead"><h1 data-t="adT">Pentadbir</h1></div>
+    <div id="adminGate"></div>
+    <div id="adminBody" hidden>
+      <div class="kpi" id="kpi"></div>
+      <h2 data-t="adLearners">Pelajar dan guru</h2>
+      <p class="small" data-t="adInvite">Untuk menambah orang: kongsi halaman ini dari menu Kongsi dan jemput mereka sebagai Editor. Selepas mereka membuka halaman, mereka muncul di sini dan anda boleh jadikan mereka guru.</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th data-t="thName">Nama</th><th data-t="thRole">Peranan</th><th data-t="thLast">Aktif terakhir</th><th data-t="thPassed">Lulus</th><th data-t="thQuiz">Kuiz</th><th data-t="thDays">Hari</th><th></th></tr></thead><tbody id="memberRows"></tbody></table></div>
+      <div class="panel2" id="learnerDetail" hidden></div>
+      <h2 data-t="adModels">Versi model AI</h2>
+      <div class="scroll"><table class="tbl"><thead><tr><th data-t="thWhen">Bila</th><th data-t="thBy">Oleh</th><th data-t="thSigns">Isyarat</th><th data-t="thAcc">Ketepatan</th><th></th></tr></thead><tbody id="modelRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav class="tabs" aria-label="Menu">
+  <a href="#home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="nHome">Utama</span></a>
+  <a href="#learn"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span data-t="nLearn">Belajar</span></a>
+  <a href="#practice"><svg class="i" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span data-t="nPracticeS">Latih</span></a>
+  <a href="#quiz"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span data-t="nQuiz">Kuiz</span></a>
+  <a href="#groups"><svg class="i" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span data-t="nGroups">Kumpulan</span></a>
+  <a href="#studio" class="r-teacher" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="nStudio">Studio</span></a>
+</nav>
+
+<div class="sheet" id="detail" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dW"></div></div>
+<div class="sheet" id="signForm" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
+<div class="sheet" id="settings" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sT">
+  <button class="x" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <h2 id="sT" data-t="sT">Tetapan</h2>
+  <h3 data-t="sSize">Saiz teks</h3>
+  <div class="filters" id="sizes"><button class="chip" data-fs="1">A</button><button class="chip" data-fs="1.15" style="font-size:1.15em">A</button><button class="chip" data-fs="1.3" style="font-size:1.3em">A</button></div>
+  <label class="sw"><input type="checkbox" id="optContrast"><span data-t="sContrast">Kontras tinggi</span></label>
+  <label class="sw"><input type="checkbox" id="optLeft"><span data-t="sLeft">Mod kidal</span></label>
+  <label class="sw"><input type="checkbox" id="optVibe"><span data-t="sVibe">Getar bila betul</span></label>
+  <label class="sw"><input type="checkbox" id="optStill"><span data-t="sStill">Hentikan animasi</span></label>
+  <p class="small" data-t="sNote">Tiada apa-apa bergantung pada bunyi.</p>
+  <button class="btn alt" id="logoutBtn2" data-t="logout">Log keluar</button> <button class="btn alt" id="resetBtn" data-t="sReset">Padam kemajuan saya</button>
+  <p class="small" id="resetMsg"></p>
+</div></div>
+
+<script type="module">
+{
+// ---------- text: [Bahasa Melayu, English, 中文] ----------
+const S={
+ nHome:['Utama','Home','首页'],nLearn:['Belajar','Learn','学习'],nPractice:['Latih AI','AI practice','AI 练习'],nPracticeS:['Latih','Practise','练习'],nQuiz:['Kuiz','Quiz','测验'],nGroups:['Kumpulan','Groups','小组'],nAbout:['Tentang','About','关于'],
+ heroT:['Belajar Bahasa Isyarat Malaysia','Learn Malaysian Sign Language','学习马来西亚手语'],
+ heroP:['10 isyarat asas. Latih dengan AI. Belajar bersama rakan.','10 basic signs. Practise with AI. Learn with friends.','10 个基础手语。用 AI 练习。和朋友一起学。'],
+ ctaLearn:['Mula belajar','Start learning','开始学习'],ctaPractice:['Latih dengan AI','Practise with AI','用 AI 练习'],
+ hi:['Hai! Saya Isya. Jom belajar BIM!','Hi! I’m Isya. Let’s learn BIM!','嗨！我是 Isya，一起学 BIM 吧！'],
+ stPassed:['isyarat lulus AI','signs passed','个手语通过 AI'],stStreak:['hari berturut-turut','days in a row','天连续练习'],stQuiz:['kuiz terbaik','best quiz','最高测验分'],
+ todayT:['Isyarat hari ini','Sign of the day','今日手语'],todayGo:['Cuba sekarang','Try it now','现在试试'],
+ h1:['Lihat','Watch','看'],h2:['Cuba','Try','试'],h3:['AI semak','AI checks','AI 检查'],h4:['Kongsi','Share','分享'],
+ lT:['Belajar isyarat','Learn signs','学习手语'],all:['Semua','All','全部'],daily:['Harian','Everyday','日常'],food:['Makan & minum','Food & drink','饮食'],health:['Kesihatan','Health','健康'],passed:['Lulus','Passed','已通过'],
+ practiceThis:['Latih dengan AI','Practise with AI','用 AI 练习'],close:['Tutup','Close','关闭'],
+ avNote:['Animasi Isya dijana daripada titik tangan yang dikesan AI. Ia menunjukkan bentuk tangan; pergerakan sebenar akan disahkan oleh guru Pekak.','Isya’s animation is rebuilt from hand points detected by the AI. It shows the hand shape; the real movement will be checked by a Deaf instructor.','Isya 的动画由 AI 检测到的手部关键点重建。它展示的是手型，真正的动作会由聋人导师确认。'],
+ pT:['Latih dengan AI','Practise with AI','用 AI 练习'],camIdle:['Video diproses dalam peranti ini sahaja.','Video stays on this device.','画面只在这台设备上处理。'],
+ camOn:['Buka kamera','Open camera','打开摄像头'],camOff:['Tutup kamera','Close camera','关闭摄像头'],upload:['Muat naik foto','Upload photo','上传照片'],next:['Isyarat seterusnya','Next sign','下一个手语'],
+ flipL:['Terbalikkan imej untuk AI (jika selalu salah)','Flip the image for the AI (if often wrong)','左右翻转给 AI 的画面（常常不对时试试）'],
+ aboutAI:['Tentang AI ini','About this AI','关于这个 AI'],aiNote:['AI menilai bentuk dan kedudukan tangan dalam satu gambar, belum pergerakan. Ia membantu latihan, bukan pengganti guru Pekak.','The AI judges hand shape and position in a single frame, not movement. It supports practice and does not replace a Deaf instructor.','AI 只判断单一画面中手的形状和位置，还不能判断动作。它帮助练习，不能取代聋人导师。'],
+ cIdle:['Tengok saya, kemudian cuba!','Watch me, then try!','先看我比，再试试看！'],cLoad:['Sekejap, saya bersedia…','One moment, getting ready…','稍等，我在准备…'],cNoHand:['Saya tak nampak tangan anda.','I can’t see your hand.','我看不到你的手。'],cHold:['Bagus! Tahan…','Good! Hold it…','很好！保持住…'],cOk:['Hebat! Betul!','Great! That’s right!','太棒了！正确！'],cSees:['Itu nampak macam “{w}”.','That looks like “{w}”.','这看起来像「{w}」。'],cPhotoNo:['Tiada tangan dalam foto. Cuba foto yang lebih terang.','No hand in the photo. Try a brighter one.','照片里没有手，换一张更亮的试试。'],
+ camDenied:['Kamera tak boleh dibuka di sini. Buka dalam pelayar komputer, atau muat naik foto.','The camera can’t open here. Use a desktop browser, or upload a photo.','这里打不开摄像头。请用电脑浏览器打开，或上传照片。'],noCam:['Tiada kamera. Muat naik foto.','No camera found. Upload a photo.','找不到摄像头，请上传照片。'],aiFail:['AI gagal dimuat. Muat semula halaman.','The AI failed to load. Reload the page.','AI 加载失败，请重新整理页面。'],loading:['Memuat AI','Loading AI','正在加载 AI'],
+ qT:['Kuiz: teka isyarat Isya','Quiz: guess Isya’s sign','测验：猜猜 Isya 比的手语'],q:['Soalan {n}/5','Question {n}/5','第 {n} 题 / 5'],right:['Betul!','Correct!','答对了！'],wrongIs:['Jawapan:','Answer:','答案：'],qNext:['Seterusnya','Next','下一题'],qDone:['Markah anda','Your score','你的分数'],qAgain:['Main lagi','Play again','再玩一次'],qLearn:['Ulang kaji','Review','复习'],
+ qCheer:[['Cuba lagi, anda boleh!','Bagus!','Hebat sekali!'],['Keep going, you can do it!','Nice!','Amazing!'],['再试试，你可以的！','不错！','太厉害了！']],
+ gT:['Kumpulan latihan 4 minggu','4-week practice groups','4 周练习小组'],gP:['5–6 orang, saling memantau. Tanda tugasan yang siap.','5–6 people keeping each other on track. Tick what you finish.','5–6 人互相督促，完成的任务打勾。'],week:['Minggu {n}','Week {n}','第 {n} 周'],rT:['Etika mesra Pekak','Deaf-friendly etiquette','对聋人友好的礼仪'],
+ aT:['Tentang SignLent','About SignLent','关于 SignLent'],aP:['Projek komuniti biasiswa untuk memperkenalkan BIM kepada belia, oleh pelajar Kejuruteraan Perisian Universiti Sains Malaysia.','A scholarship community project introducing BIM to young people, by a Software Engineering student at Universiti Sains Malaysia.','一个奖学金社区项目，向年轻人介绍马来西亚手语，由马来西亚理科大学软件工程系学生开发。'],
+ draft:['Draf: langkah isyarat belum disemak oleh guru Pekak. Semua isyarat akan disahkan sebelum digunakan dalam kelas.','Draft: the sign steps have not yet been reviewed by a Deaf instructor. Every sign will be checked before it is used in class.','草稿：手语步骤还没有经过聋人导师审核。所有手语会在课堂使用前确认。'],
+ a1:['Model AI','AI model','AI 模型'],a2:['Data dan penghargaan','Data and credits','数据与致谢'],
+ a2p:['Bentuk tangan Isya dan data latihan AI daripada MyWSL2023 oleh Rina Tasia Johari, Rizauddin Ramli, Zuliani Zulkoffli dan Nizaroyani Saibani (UKM), lesen CC BY 4.0. Tiada gambar orang sebenar dipaparkan.','Isya’s hand shapes and the AI training data come from MyWSL2023 by Rina Tasia Johari, Rizauddin Ramli, Zuliani Zulkoffli and Nizaroyani Saibani (UKM), CC BY 4.0. No photos of real people are shown.','Isya 的手型和 AI 训练数据来自 MyWSL2023，作者 Rina Tasia Johari、Rizauddin Ramli、Zuliani Zulkoffli 和 Nizaroyani Saibani（马来西亚国民大学），CC BY 4.0 授权。网站不显示任何真人照片。'],
+ a3:['Privasi','Privacy','隐私'],a3p:['Kamera dan foto diproses dalam pelayar anda; tiada apa-apa dimuat naik. Kemajuan disimpan dalam peranti ini sahaja.','The camera and photos are processed in your browser; nothing is uploaded. Progress is stored on this device only.','摄像头和照片都在你的浏览器里处理，不会上传。进度只保存在这台设备上。'],
+ a4:['Istilah','Terms','用词'],a4p:['Kami menggunakan “Pekak” dan “komuniti Pekak”, bukan “bisu”. Ramai orang Pekak boleh bersuara, dan BIM ialah bahasa yang lengkap.','We say “Deaf” and “the Deaf community”, not “deaf-mute”. Many Deaf people can speak, and BIM is a complete language.','我们使用「聋人」和「聋人社群」，不说「聋哑」。很多聋人会说话，而且 BIM 是一门完整的语言。'],
+ a5:['Reka bentuk mesra Pekak','Deaf-friendly design','对聋人友好的设计'],a6:['Siapa Isya?','Who is Isya?','Isya 是谁？'],
+ a6p:['Isya ialah watak kartun SignLent. Tangannya dilukis semula daripada titik tangan yang dikesan dalam data, jadi tiada orang sebenar dipaparkan. Isya juga memberi maklum balas semasa latihan.','Isya is SignLent’s cartoon character. Its hands are redrawn from hand points detected in the data, so no real person is shown. Isya also gives you feedback while you practise.','Isya 是 SignLent 的卡通角色。它的手是根据数据中检测到的手部关键点重新画出来的，所以不会出现真人。练习时 Isya 也会给你反馈。'],
+ fSigns:['Isyarat','Signs','手语'],fAcc:['Ketepatan ujian','Test accuracy','测试准确率'],fAccV:['97.9% pada 477 gambar ujian MyWSL2023','97.9% on 477 MyWSL2023 test photos','在 477 张 MyWSL2023 测试照片上达到 97.9%'],fPeople:['Data latihan','Training data','训练数据'],fPeopleV:['5 orang, gambar statik','5 people, still photos','5 人，静态照片'],
+ sT:['Tetapan','Settings','设置'],sSize:['Saiz teks','Text size','字体大小'],sContrast:['Kontras tinggi','High contrast','高对比度'],sLeft:['Mod kidal: cerminkan tangan Isya','Left-handed mode: mirror Isya’s hands','左撇子模式：镜像 Isya 的手'],sVibe:['Getar telefon bila betul','Vibrate when correct','正确时手机震动'],sStill:['Hentikan animasi','Stop animations','停止动画'],sNote:['Semua maklum balas dipaparkan secara visual. Tiada apa-apa bergantung pada bunyi.','All feedback is visual. Nothing depends on sound.','所有反馈都以视觉显示，完全不依赖声音。'],sReset:['Padam kemajuan saya','Delete my progress','删除我的进度'],resetDone:['Kemajuan dipadam.','Progress deleted.','进度已删除。'],resetAsk:['Tekan sekali lagi untuk sahkan.','Tap again to confirm.','再按一次确认。']
+};
+const SIGNS=[
+ {id:'air',w:['Air','Water','水'],cat:'food',s:[['Tegakkan telunjuk, jari tengah dan jari manis.','Ibu jari menahan jari kelingking.'],['Hold up your index, middle and ring fingers.','Your thumb holds down the little finger.'],['竖起食指、中指和无名指。','用拇指压住小指。']]},
+ {id:'demam',w:['Demam','Fever','发烧'],cat:'health',s:[['Buka tapak tangan, jari rapat.','Letak di dahi.'],['Open your palm, fingers together.','Place it on your forehead.'],['张开手掌，手指并拢。','贴在额头上。']]},
+ {id:'dengar',w:['Dengar','Hear','听'],cat:'daily',s:[['Lengkungkan tangan seperti huruf C.','Letak di sebelah telinga.'],['Curve your hand into a C.','Hold it beside your ear.'],['把手弯成 C 形。','放在耳朵旁边。']]},
+ {id:'makan',w:['Makan','Eat','吃'],cat:'food',s:[['Rapatkan hujung jari dengan ibu jari.','Bawa ke mulut.'],['Bring your fingertips to your thumb.','Move it to your mouth.'],['指尖和拇指捏在一起。','移到嘴边。']]},
+ {id:'minum',w:['Minum','Drink','喝'],cat:'food',s:[['Lengkungkan jari seperti memegang cawan.','Bawa ke mulut.'],['Curl your fingers as if holding a cup.','Bring it to your mouth.'],['手指弯曲，像握着杯子。','移到嘴边。']]},
+ {id:'salah',w:['Salah','Wrong','错'],cat:'daily',s:[['Buka ibu jari dan kelingking, lipat jari lain.','Letak dekat dagu.'],['Thumb and little finger out, others folded.','Hold it near your chin.'],['伸出拇指和小指，其他手指弯下。','放在下巴附近。']]},
+ {id:'saya',w:['Saya','I / me','我'],cat:'daily',s:[['Genggam tangan, luruskan telunjuk.','Tunjuk ke diri sendiri.'],['Make a fist, index finger straight.','Point to yourself.'],['握拳，伸直食指。','指向自己。']]},
+ {id:'senyap',w:['Senyap','Quiet','安静'],cat:'daily',s:[['Tegakkan jari telunjuk.','Letak di depan bibir.'],['Hold up your index finger.','Place it in front of your lips.'],['竖起食指。','放在嘴唇前面。']]},
+ {id:'tidur',w:['Tidur','Sleep','睡觉'],cat:'health',s:[['Buka tapak tangan, jari rapat.','Letak di pipi, condongkan kepala.'],['Open your palm, fingers together.','Rest it on your cheek, tilt your head.'],['张开手掌，手指并拢。','贴在脸颊上，头稍微侧一点。']]},
+ {id:'waktu',w:['Waktu','Time','时间'],cat:'daily',s:[['Genggam satu tangan, seperti memakai jam.','Jari tangan lain sentuh pergelangan itu.'],['Make a fist, as if wearing a watch.','Touch that wrist with your other hand.'],['一只手握拳，像戴着手表。','用另一只手碰那只手的手腕。']]}
+];
+const FEATS=[['eye',['Visual dahulu','Visual first','视觉优先'],['Isya menunjukkan setiap isyarat; teks hanya ringkas.','Isya shows every sign; text is kept short.','Isya 示范每个手语，文字保持简短。']],['mute',['Tiada bunyi diperlukan','No sound needed','不需要声音'],['Maklum balas guna warna, ikon, teks dan getaran.','Feedback uses colour, icons, text and vibration.','反馈用颜色、图标、文字和震动。']],['lang',['Tiga bahasa','Three languages','三种语言'],['BM, English, 中文.','BM, English, 中文.','BM、English、中文。']],['text',['Teks besar, kontras tinggi','Large text, high contrast','大字体、高对比度'],['Pilih dalam Tetapan.','Choose in Settings.','在设置里选择。']],['hand',['Mod kidal','Left-handed mode','左撇子模式'],['Tangan Isya boleh dicerminkan.','Isya’s hands can be mirrored.','Isya 的手可以镜像。']],['lock',['Privasi dalam peranti','On-device privacy','隐私留在设备上'],['Tiada video dimuat naik.','No video is uploaded.','不会上传任何视频。']]];
+const WEEKS=[
+ [['Kenal 10 isyarat','Know the 10 signs','认识 10 个手语'],[['Lihat semua 10 isyarat','See all 10 signs','看完全部 10 个手语'],['Lulus AI untuk 3 isyarat','Pass AI for 3 signs','3 个手语通过 AI'],['Perkenalkan diri dengan video isyarat','Introduce yourself in a signing video','用手语视频自我介绍']]],
+ [['Latih setiap hari','Practise daily','每天练习'],[['5 minit sehari, 4 hari','5 minutes a day, 4 days','每天 5 分钟，至少 4 天'],['Hantar 1 video isyarat','Send 1 signing video','发 1 段手语视频'],['Beri maklum balas kepada 2 rakan','Give feedback to 2 friends','给 2 位组员反馈']]],
+ [['Uji rakan','Test each other','互相测验'],[['Buat kuiz, kongsi markah','Take the quiz, share your score','做测验，分享分数'],['Rakan teka isyarat anda','Friends guess your signs','让组员猜你的手语'],['Lulus AI untuk 10 isyarat','Pass AI for all 10','10 个手语都通过 AI']]],
+ [['Guna dalam ayat','Use them together','组成短句'],[['Contoh: SAYA + MAKAN','Example: I + EAT','例如：我 + 吃'],['Tunjuk kepada guru Pekak','Show a Deaf instructor','比给聋人导师看'],['Isi borang maklum balas','Fill in the feedback form','填写反馈表']]]
+];
+const RULES=[['video',['Video, bukan nota suara','Video, not voice notes','发视频，不发语音']],['cc',['Hidupkan sari kata','Turn on captions','打开字幕']],['sun',['Muka dan tangan jelas','Face and hands in view','脸和手要清楚']],['users',['Ahli Pekak memimpin','Let Deaf members lead','让聋人成员带领']]];
+const ICON={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',mute:'<path d="M11 5 6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>',lang:'<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',text:'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',hand:'<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',cc:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+// ---------- state (this browser only) ----------
+const KEY='signlent-v1';
+let st={lang:'bm',fs:1,contrast:false,left:false,vibe:true,still:false,prog:{},days:[],quizBest:null,quizHist:[],weeks:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}pushProgress()};
+const LI=()=>({bm:0,en:1,zh:2}[st.lang]??0);
+const t=k=>S[k]?.[LI()]??S[k]?.[0]??k;
+const word=s=>s.w[LI()]||s.w[0];
+const gloss=s=>LI()===0?s.w[1]:s.w[0];
+const steps=s=>s.s[LI()]?.length?s.s[LI()]:s.s[0];
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function markDay(){const d=ymd(new Date());if(!st.days.includes(d)){st.days.push(d);st.days=st.days.slice(-60);save()}}
+function streak(){let n=0;const d=new Date();for(let g=0;g<70;g++){const k=ymd(d);if(st.days.includes(k)){n++;d.setDate(d.getDate()-1)}else if(n===0&&g===0){d.setDate(d.getDate()-1)}else break}return n}
+const passed=id=>!!st.prog[id]?.passed;
+const reduce=()=>st.still||matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Isya: cartoon avatar, hands rebuilt from detected keyframes ----------
+// keyframes: most typical MyWSL2023 sample per sign; wrist-centred hand points (x right, y down), hand size 1
+const KF={"air":{"R":[[0.0,0.0,0.0],[-0.07699999958276749,-0.18799999356269836,0.04600000008940697],[-0.07599999755620956,-0.35499998927116394,0.061000000685453415],[-0.03099999949336052,-0.4620000123977661,0.07100000232458115],[0.023000000044703484,-0.5019999742507935,0.07800000160932541],[-0.07599999755620956,-0.4749999940395355,0.0010000000474974513],[-0.07699999958276749,-0.7009999752044678,-0.003000000026077032],[-0.07599999755620956,-0.8320000171661377,0.004000000189989805],[-0.07500000298023224,-0.921999990940094,0.012000000104308128],[-0.0020000000949949026,-0.4819999933242798,-0.024000000208616257],[0.03099999949336052,-0.7490000128746033,-0.03099999949336052],[0.050999999046325684,-0.8970000147819519,-0.027000000700354576],[0.06700000166893005,-0.9980000257492065,-0.019999999552965164],[0.07100000232458115,-0.4399999976158142,-0.041999999433755875],[0.125,-0.6430000066757202,-0.05299999937415123],[0.15600000321865082,-0.7620000243186951,-0.061000000685453415],[0.17499999701976776,-0.8450000286102295,-0.06199999898672104],[0.13199999928474426,-0.35899999737739563,-0.052000001072883606],[0.17000000178813934,-0.45899999141693115,-0.04100000113248825],[0.1599999964237213,-0.4359999895095825,-0.019999999552965164],[0.14399999380111694,-0.3869999945163727,-0.004000000189989805]]},"demam":{"R":[[0.0,0.0,0.0],[0.07599999755620956,0.15800000727176666,-0.13699999451637268],[0.24500000476837158,0.12099999934434891,-0.18700000643730164],[0.3580000102519989,-0.19099999964237213,-0.21299999952316284],[0.3799999952316284,-0.46000000834465027,-0.23499999940395355],[0.4490000009536743,0.06199999898672104,-0.12800000607967377],[0.671999990940094,-0.020999999716877937,-0.1809999942779541],[0.8130000233650208,-0.08100000023841858,-0.2199999988079071],[0.9240000247955322,-0.1289999932050705,-0.24799999594688416],[0.4490000009536743,-0.1599999964237213,-0.09000000357627869],[0.6690000295639038,-0.2639999985694885,-0.13500000536441803],[0.8169999718666077,-0.3190000057220459,-0.17900000512599945],[0.9390000104904175,-0.34299999475479126,-0.2070000022649765],[0.4009999930858612,-0.3149999976158142,-0.06199999898672104],[0.5889999866485596,-0.4090000092983246,-0.10300000011920929],[0.7200000286102295,-0.4339999854564667,-0.14800000190734863],[0.8299999833106995,-0.4429999887943268,-0.17499999701976776],[0.3190000057220459,-0.4359999895095825,-0.04500000178813934],[0.4440000057220459,-0.5270000100135803,-0.08500000089406967],[0.527999997138977,-0.5600000023841858,-0.1080000028014183],[0.6029999852180481,-0.5709999799728394,-0.11900000274181366]]},"dengar":{"R":[[0.0,0.0,0.0],[0.18000000715255737,-0.007000000216066837,-0.0],[0.27399998903274536,-0.07800000160932541,0.014000000432133675],[0.3529999852180481,-0.15700000524520874,0.014000000432133675],[0.421999990940094,-0.2800000011920929,0.013000000268220901],[0.14900000393390656,-0.46000000834465027,0.13199999928474426],[0.20900000631809235,-0.6520000100135803,0.13500000536441803],[0.2639999985694885,-0.7279999852180481,0.11800000071525574],[0.32100000977516174,-0.7910000085830688,0.10199999809265137],[0.10700000077486038,-0.5289999842643738,0.10400000214576721],[0.1809999942779541,-0.7400000095367432,0.10400000214576721],[0.2630000114440918,-0.8500000238418579,0.06800000369548798],[0.34299999475479126,-0.9129999876022339,0.03999999910593033],[0.05700000002980232,-0.5740000009536743,0.06199999898672104],[0.125,-0.7879999876022339,0.04899999871850014],[0.21899999678134918,-0.8799999952316284,0.01600000075995922],[0.3070000112056732,-0.9399999976158142,-0.006000000052154064],[-0.00800000037997961,-0.5929999947547913,0.01600000075995922],[0.0430000014603138,-0.8029999732971191,0.003000000026077032],[0.11100000143051147,-0.9070000052452087,-0.008999999612569809],[0.1860000044107437,-0.9829999804496765,-0.020999999716877937]]},"makan":{"R":[[0.0,0.0,0.0],[0.12800000607967377,-0.1850000023841858,0.04600000008940697],[0.20000000298023224,-0.4099999964237213,0.0560000017285347],[0.3070000112056732,-0.5600000023841858,0.04899999871850014],[0.3959999978542328,-0.6690000295639038,0.04699999839067459],[-0.041999999433755875,-0.7850000262260437,0.0820000022649765],[0.17299999296665192,-0.8849999904632568,0.06400000303983688],[0.3149999976158142,-0.8309999704360962,0.035999998450279236],[0.41600000858306885,-0.7590000033378601,0.017999999225139618],[-0.035999998450279236,-0.828000009059906,0.0430000014603138],[0.20999999344348907,-0.9779999852180481,0.03200000151991844],[0.3449999988079071,-0.9150000214576721,0.013000000268220901],[0.43799999356269836,-0.8360000252723694,0.0],[0.004999999888241291,-0.8040000200271606,0.0020000000949949026],[0.24199999868869781,-0.9459999799728394,-0.003000000026077032],[0.37400001287460327,-0.8730000257492065,-0.00800000037997961],[0.4580000042915344,-0.7879999876022339,-0.010999999940395355],[0.08299999684095383,-0.7260000109672546,-0.03799999877810478],[0.2759999930858612,-0.7749999761581421,-0.02500000037252903],[0.3790000081062317,-0.7289999723434448,-0.010999999940395355],[0.4440000057220459,-0.6809999942779541,-0.003000000026077032]]},"minum":{"R":[[0.0,0.0,0.0],[0.2549999952316284,0.1469999998807907,-0.11400000005960464],[0.5740000009536743,0.10700000077486038,-0.1420000046491623],[0.8220000267028809,0.003000000026077032,-0.164000004529953],[1.0,0.014999999664723873,-0.17399999499320984],[0.5379999876022339,-0.2809999883174896,-0.03400000184774399],[0.5870000123977661,-0.48500001430511475,-0.15199999511241913],[0.4490000009536743,-0.34700000286102295,-0.23499999940395355],[0.3540000021457672,-0.19599999487400055,-0.2770000100135803],[0.3970000147819519,-0.4749999940395355,-0.019999999552965164],[0.4790000021457672,-0.6859999895095825,-0.164000004529953],[0.3499999940395355,-0.45399999618530273,-0.23399999737739563],[0.24199999868869781,-0.25600001215934753,-0.2590000033378601],[0.25999999046325684,-0.6079999804496765,-0.029999999329447746],[0.30399999022483826,-0.796999990940094,-0.16699999570846558],[0.2150000035762787,-0.5299999713897705,-0.1889999955892563],[0.1420000046491623,-0.30300000309944153,-0.17399999499320984],[0.13600000739097595,-0.6579999923706055,-0.04899999871850014],[0.15600000321865082,-0.8220000267028809,-0.12700000405311584],[0.1120000034570694,-0.6399999856948853,-0.13500000536441803],[0.0820000022649765,-0.4519999921321869,-0.12700000405311584]]},"salah":{"R":[[0.0,0.0,0.0],[-0.13300000131130219,-0.210999995470047,0.03099999949336052],[-0.20600000023841858,-0.4620000123977661,0.02800000086426735],[-0.20999999344348907,-0.703000009059906,0.023000000044703484],[-0.23999999463558197,-0.8600000143051147,0.017000000923871994],[-0.07999999821186066,-0.7480000257492065,-0.0430000014603138],[-0.019999999552965164,-0.7950000166893005,-0.013000000268220901],[-0.0020000000949949026,-0.6549999713897705,0.019999999552965164],[-0.019999999552965164,-0.546999990940094,0.04399999976158142],[0.035999998450279236,-0.7329999804496765,-0.054999999701976776],[0.08299999684095383,-0.7390000224113464,0.007000000216066837],[0.06800000369548798,-0.6069999933242798,0.029999999329447746],[0.03400000184774399,-0.5170000195503235,0.02500000037252903],[0.13300000131130219,-0.6449999809265137,-0.05299999937415123],[0.15600000321865082,-0.6729999780654907,-0.004999999888241291],[0.13199999928474426,-0.5429999828338623,0.004999999888241291],[0.10000000149011612,-0.4480000138282776,-0.006000000052154064],[0.2160000056028366,-0.5299999713897705,-0.04500000178813934],[0.32499998807907104,-0.7289999723434448,-0.00800000037997961],[0.382999986410141,-0.8169999718666077,0.017000000923871994],[0.4269999861717224,-0.9039999842643738,0.02500000037252903]]},"saya":{"L":[[0.0,0.0,0.0],[0.1340000033378601,-0.09700000286102295,0.017999999225139618],[0.16500000655651093,-0.27799999713897705,0.026000000536441803],[0.1420000046491623,-0.42399999499320984,0.03200000151991844],[0.0949999988079071,-0.5049999952316284,0.03099999949336052],[0.10300000011920929,-0.5270000100135803,-0.004999999888241291],[0.15199999511241913,-0.7519999742507935,0.012000000104308128],[0.18000000715255737,-0.8799999952316284,0.02199999988079071],[0.20000000298023224,-0.9800000190734863,0.020999999716877937],[0.009999999776482582,-0.5950000286102295,-0.009999999776482582],[0.03999999910593033,-0.6230000257492065,0.01600000075995922],[0.04100000113248825,-0.5350000262260437,0.03500000014901161],[0.035999998450279236,-0.47699999809265137,0.035999998450279236],[-0.0729999989271164,-0.5809999704360962,-0.010999999940395355],[-0.02500000037252903,-0.5960000157356262,0.010999999940395355],[-0.01600000075995922,-0.5230000019073486,0.029999999329447746],[-0.024000000208616257,-0.4659999907016754,0.03099999949336052],[-0.1340000033378601,-0.5379999876022339,-0.009999999776482582],[-0.07599999755620956,-0.6190000176429749,0.0020000000949949026],[-0.041999999433755875,-0.6299999952316284,0.014999999664723873],[-0.01899999938905239,-0.6309999823570251,0.019999999552965164]]},"senyap":{"R":[[0.0,0.0,0.0],[0.14000000059604645,-0.1550000011920929,0.03799999877810478],[0.1850000023841858,-0.3160000145435333,0.03400000184774399],[0.22100000083446503,-0.4309999942779541,0.012000000104308128],[0.2549999952316284,-0.5360000133514404,-0.007000000216066837],[0.05999999865889549,-0.5389999747276306,0.024000000208616257],[0.06800000369548798,-0.7379999756813049,-0.017999999225139618],[0.07500000298023224,-0.8709999918937683,-0.052000001072883606],[0.07199999690055847,-0.996999979019165,-0.07199999690055847],[0.029999999329447746,-0.5339999794960022,-0.01600000075995922],[0.1809999942779541,-0.6169999837875366,-0.0560000017285347],[0.19499999284744263,-0.48899999260902405,-0.06400000303983688],[0.16699999570846558,-0.41999998688697815,-0.05900000035762787],[0.03099999949336052,-0.4749999940395355,-0.0560000017285347],[0.18700000643730164,-0.5090000033378601,-0.09099999815225601],[0.1899999976158142,-0.3659999966621399,-0.0729999989271164],[0.1550000011920929,-0.3019999861717224,-0.04899999871850014],[0.05999999865889549,-0.4000000059604645,-0.09399999678134918],[0.1860000044107437,-0.4050000011920929,-0.10100000351667404],[0.1899999976158142,-0.3019999861717224,-0.07199999690055847],[0.1589999943971634,-0.2460000067949295,-0.04600000008940697]]},"tidur":{"R":[[0.0,0.0,0.0],[-0.11299999803304672,-0.08100000023841858,0.0729999989271164],[-0.19499999284744263,-0.19599999487400055,0.1080000028014183],[-0.23100000619888306,-0.32600000500679016,0.13099999725818634],[-0.2290000021457672,-0.4320000112056732,0.15199999511241913],[-0.24699999392032623,-0.24500000476837158,0.052000001072883606],[-0.3190000057220459,-0.5049999952316284,0.057999998331069946],[-0.35499998927116394,-0.652999997138977,0.07699999958276749],[-0.37400001287460327,-0.7559999823570251,0.09300000220537186],[-0.22100000083446503,-0.3240000009536743,0.017000000923871994],[-0.32199999690055847,-0.6140000224113464,-0.0010000000474974513],[-0.37299999594688416,-0.7879999876022339,0.0020000000949949026],[-0.4059999883174896,-0.9139999747276306,0.013000000268220901],[-0.17100000381469727,-0.3889999985694885,-0.012000000104308128],[-0.2840000092983246,-0.6460000276565552,-0.02800000086426735],[-0.33500000834465027,-0.7919999957084656,-0.029999999329447746],[-0.3720000088214874,-0.9070000052452087,-0.02199999988079071],[-0.09600000083446503,-0.4449999928474426,-0.03200000151991844],[-0.18799999356269836,-0.6579999923706055,-0.03799999877810478],[-0.24199999868869781,-0.7680000066757202,-0.032999999821186066],[-0.2840000092983246,-0.8640000224113464,-0.023000000044703484]]},"waktu":{"L":[[0.0,0.0,0.0],[-0.24699999392032623,0.13600000739097595,-0.04399999976158142],[-0.4790000021457672,0.29499998688697815,-0.10400000214576721],[-0.6320000290870667,0.5120000243186951,-0.1589999943971634],[-0.7049999833106995,0.7089999914169312,-0.20100000500679016],[-0.6050000190734863,-0.10899999737739563,-0.1120000034570694],[-0.6330000162124634,0.5139999985694885,-0.17800000309944153],[-0.5329999923706055,0.5320000052452087,-0.20200000703334808],[-0.49900001287460327,0.3840000033378601,-0.21799999475479126],[-0.48100000619888306,-0.10400000214576721,-0.1420000046491623],[-0.5130000114440918,0.6039999723434448,-0.18799999356269836],[-0.42100000381469727,0.5360000133514404,-0.18400000035762787],[-0.3919999897480011,0.38100001215934753,-0.1899999976158142],[-0.33899998664855957,-0.039000000804662704,-0.17499999701976776],[-0.3709999918937683,0.6269999742507935,-0.20600000023841858],[-0.2919999957084656,0.5379999876022339,-0.17299999296665192],[-0.26899999380111694,0.3790000081062317,-0.16099999845027924],[-0.18799999356269836,0.06400000303983688,-0.21699999272823334],[-0.23199999332427979,0.5609999895095825,-0.23600000143051147],[-0.19200000166893005,0.5019999742507935,-0.2150000035762787],[-0.17299999296665192,0.3630000054836273,-0.20000000298023224]],"R":[[0.0,0.0,0.0],[0.12600000202655792,0.17399999499320984,-0.017000000923871994],[0.24799999594688416,0.3240000009536743,-0.06499999761581421],[0.3179999887943268,0.49300000071525574,-0.11999999731779099],[0.37400001287460327,0.5950000286102295,-0.1770000010728836],[0.3720000088214874,0.08900000154972076,-0.0989999994635582],[0.42899999022483826,0.4830000102519989,-0.1770000010728836],[0.460999995470047,0.7009999752044678,-0.22499999403953552],[0.492000013589859,0.8709999918937683,-0.25600001215934753],[0.30000001192092896,0.004000000189989805,-0.13300000131130219],[0.2980000078678131,0.49300000071525574,-0.20900000631809235],[0.21699999272823334,0.4749999940395355,-0.2160000056028366],[0.1940000057220459,0.3700000047683716,-0.21899999678134918],[0.2029999941587448,-0.02500000037252903,-0.1679999977350235],[0.20499999821186066,0.4350000023841858,-0.2370000034570694],[0.13500000536441803,0.41200000047683716,-0.210999995470047],[0.12099999934434891,0.31200000643730164,-0.18700000643730164],[0.10499999672174454,-0.01899999938905239,-0.20600000023841858],[0.12700000405311584,0.3370000123977661,-0.24500000476837158],[0.09000000357627869,0.33500000834465027,-0.22100000083446503],[0.07900000363588333,0.24199999868869781,-0.20000000298023224]]}};
+// hand position and head tilt/nod per sign, measured with MediaPipe Pose + Hands on the MyWSL2023 raw photos
+// (median over ~60 photos per sign); signs that touch the face line their contact point up with Isya's face
+const SPEC={air:{at:{R:[124,204]},roll:-3,pitch:.4},demam:{at:{R:[92,62]},roll:0,pitch:0},dengar:{at:{R:[50,108]},roll:0,pitch:.19},makan:{at:{R:[108,132]},ref:'tips',roll:19.6,pitch:0},minum:{at:{R:[62,112]},roll:19.9,pitch:-.12},salah:{at:{R:[124,164]},roll:0,pitch:0},saya:{at:{L:[118,232]},roll:-3.7,pitch:.1},senyap:{at:{R:[120,126]},ref:8,roll:4.1,pitch:0},tidur:{at:{R:[72,146]},roll:-29.9,pitch:0},waktu:{at:{L:[142,236],R:[100,196]},roll:5.2,pitch:-.08},wave:{at:{R:[0,150]},roll:0,pitch:0,size:72}};
+KF.cover={L:KF.demam.R.map(p=>[-p[0],p[1],p[2]]),R:KF.demam.R};KF.peek=KF.cover;
+SPEC.cover={at:{L:[98,92],R:[142,92]},rot:{L:.55,R:-.55},hold:1,size:74};SPEC.peek={at:{L:[98,92],R:[178,238]},rot:{L:.55,R:-.2},hold:1,size:74};
+const FING=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]],FW=[13,11.5,12,11,9],PALM=[0,1,2,5,9,13,17];
+const NS='http://www.w3.org/2000/svg',el=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const SKIN='#ffe6d5',HAND='#ffe6d5',LINE='#2f4f54',HAIR1='#2cc4b2',HAIR2='#007a7a';
+const palmC=P=>[0,5,9,13,17].reduce((a,i)=>[a[0]+P[i][0]/5,a[1]+P[i][1]/5],[0,0]);
+function place(pts,anchor,ref,scale,rot=0){
+  const r=ref==='tips'?[(pts[4][0]+pts[8][0]+pts[12][0])/3,(pts[4][1]+pts[8][1]+pts[12][1])/3]:typeof ref==='number'?pts[ref]:palmC(pts);
+  const c=Math.cos(rot),s=Math.sin(rot);
+  return pts.map(p=>{const x=(p[0]-r[0])*scale,y=(p[1]-r[1])*scale;return [anchor[0]+x*c-y*s,anchor[1]+x*s+y*c,p[2]]});
+}
+const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
+const avatars=new Set();
+class Isya{
+  constructor(box,{sign='wave',anim=true,mood='normal'}={}){
+    this.anim=anim;this.mood=mood;this.t0=performance.now()+Math.random()*400;
+    const svg=this.svg=el('svg',{viewBox:'-20 0 280 260',class:'av',role:'img'});
+    svg.innerHTML=`<defs><linearGradient id="hg${Isya.n=(Isya.n||0)+1}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HAIR1}"/><stop offset="1" stop-color="${HAIR2}"/></linearGradient></defs><path d="M30 262C30 204 68 180 120 180S210 204 210 262Z" fill="#008080" stroke="${LINE}" stroke-width="3"/><path d="M84 186c10 14 24 20 36 20s26-6 36-20" fill="none" stroke="#5fd3c4" stroke-width="7" stroke-linecap="round"/><path d="M104 200v26M136 200v26" stroke="#e9fffb" stroke-width="3.5" stroke-linecap="round"/><circle cx="104" cy="229" r="3.5" fill="#e9fffb"/><circle cx="136" cy="229" r="3.5" fill="#e9fffb"/><rect x="109" y="148" width="22" height="38" rx="10" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/>`;this.gid='hg'+Isya.n;
+    const head=this.head=el('g');
+    head.innerHTML=`<path d="M60 104C50 50 90 26 124 28c40 2 66 30 58 80l-8 10H66z" fill="url(#${this.gid})" stroke="${LINE}" stroke-width="3"/><ellipse cx="62" cy="108" rx="9" ry="12" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><ellipse cx="178" cy="108" rx="9" ry="12" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><ellipse cx="120" cy="104" rx="57" ry="55" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><path d="M63 98C60 60 88 40 120 40s60 20 57 58c-8-14-20-22-30-26-4 10-14 16-26 16 6-6 8-12 7-18-12 12-30 20-48 20-8 2-14 4-17 8z" fill="url(#${this.gid})" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><path d="M92 52c10-8 24-11 36-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/><g class="face"><ellipse cx="88" cy="124" rx="10" ry="6" fill="#ff8fa0" opacity=".42"/><ellipse cx="152" cy="124" rx="10" ry="6" fill="#ff8fa0" opacity=".42"/><g class="brows" stroke="${LINE}" stroke-width="3" stroke-linecap="round" fill="none"><path d="M88 87q10-6 20-1"/><path d="M132 86q10-5 20 1"/></g><g class="eyes"></g><path d="M118 116q2 2 4 0" fill="none" stroke="#d99a86" stroke-width="2.5" stroke-linecap="round"/><g class="mouth"></g></g>`;
+    svg.append(head);
+    this.hands=el('g',{class:'hands'});svg.append(this.hands);
+    box.replaceChildren(svg);
+    this.setSign(sign);this.setMood(mood);avatars.add(this);this.frame(performance.now());kick();
+  }
+  setSign(sign){
+    this.sign=KF[sign]||sign==='wave'?sign:'wave';const kf=sign==='wave'?{R:KF.demam.R}:KF[sign];
+    this.hands.replaceChildren();this.H=Object.keys(kf).map(side=>{
+      const g=el('g'),palm=el('polygon',{fill:HAND,stroke:LINE,'stroke-width':2.5,'stroke-linejoin':'round'});
+      const TAPER=[1,.86,.74];
+      const f=FING.map((_,i)=>TAPER.map(k=>[el('line',{stroke:LINE,'stroke-width':FW[i]*k+3,'stroke-linecap':'round'}),el('line',{stroke:HAND,'stroke-width':FW[i]*k,'stroke-linecap':'round'})]));
+      const fg=f.map(segs=>{const gg=el('g');segs.forEach(([a])=>gg.append(a));segs.forEach(([,b])=>gg.append(b));return gg});
+      g.append(palm,...fg);this.hands.append(g);return {side,pts:kf[side],palm,f,fg};
+    });
+    this.svg.setAttribute('aria-label',sign);this.tS=performance.now();kick();
+  }
+  setMood(m){
+    this.mood=m;const e=this.head.querySelector('.eyes'),mo=this.head.querySelector('.mouth');
+    const dx=m==='think'?3:0,dy=m==='think'?-3:m==='sad'?2:0,lid=m==='happy';
+    const eye=(cx)=>`<g class="eye" data-cy="104"><ellipse cx="${cx}" cy="104" rx="10" ry="12" fill="#fff" stroke="${LINE}" stroke-width="2.5"/><circle cx="${cx+dx}" cy="${106+dy}" r="7.5" fill="#0b6e72"/><circle cx="${cx+dx}" cy="${106+dy}" r="3.6" fill="#062e31"/><circle cx="${cx+dx-2.6}" cy="${102.5+dy}" r="2.6" fill="#fff"/><circle cx="${cx+dx+2.8}" cy="${109+dy}" r="1.2" fill="#fff"/><path d="M${cx-11} 101q11-11 22 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>${lid?`<path d="M${cx-10} 113q10 4 20 0" fill="none" stroke="${LINE}" stroke-width="2.5" stroke-linecap="round"/>`:''}</g>`;
+    e.innerHTML=eye(99)+eye(141);
+    mo.innerHTML=m==='happy'?`<path d="M106 126q14 18 28 0z" fill="#8a2b3b" stroke="${LINE}" stroke-width="2.5" stroke-linejoin="round"/><path d="M113 133q7 4 14 0" fill="#ff8fa0"/>`:m==='think'?`<ellipse cx="120" cy="130" rx="5" ry="6" fill="#8a2b3b" stroke="${LINE}" stroke-width="2"/>`:m==='sad'?`<path d="M108 134q12-9 24 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>`:`<path d="M108 126q12 10 24 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>`;
+    this.head.querySelector('.brows').setAttribute('transform',m==='think'?'translate(0,-4)':m==='sad'?'translate(0,2)':'');
+  }
+  frame(now){
+    const sp=SPEC[this.sign]||SPEC.wave,still=!this.anim||reduce();
+    const T=((now-this.t0)/1000)%3.8;
+    let k=1;if(sp.hold)k=still?1:ease(Math.min(1,(now-this.tS)/380));else if(!still&&this.sign!=='wave')k=T<.3?0:T<1.2?ease((T-.3)/.9):T<3?1:T<3.5?1-ease((T-3)/.5):0;
+    const rot=this.sign==='wave'?(still?.15:Math.sin(now/260)*.32):0;
+    for(const h of this.H){
+      const key=place(h.pts,sp.at[h.side]||Object.values(sp.at)[0],sp.ref,sp.size||(this.sign==='waktu'?78:this.sign==='saya'?80:88),sp.rot?sp.rot[h.side]:rot);
+      const restAt=h.side==='L'&&this.H.length>1?[78,250]:h.side==='L'?[96,250]:this.H.length>1?[164,250]:[96,250];
+      const rest=place(KF.demam.R,restAt,'palm',44,0);
+      const P=key.map((p,i)=>[rest[i][0]+(p[0]-rest[i][0])*k,rest[i][1]+(p[1]-rest[i][1])*k,p[2]]);
+      h.palm.setAttribute('points',PALM.map(i=>P[i][0].toFixed(1)+','+P[i][1].toFixed(1)).join(' '));
+      const order=FING.map((ch,i)=>[ch.reduce((a,j)=>a+P[j][2],0)/4,i]).sort((a,b)=>b[0]-a[0]);
+      order.forEach(([,i])=>{const ch=FING[i];for(let k=0;k<3;k++){const a=P[ch[k]],b=P[ch[k+1]];for(const ln of h.f[i][k]){ln.setAttribute('x1',a[0].toFixed(1));ln.setAttribute('y1',a[1].toFixed(1));ln.setAttribute('x2',b[0].toFixed(1));ln.setAttribute('y2',b[1].toFixed(1))}}h.fg[i].parentNode.append(h.fg[i])});
+    }
+    const tilt=(sp.roll||0)*k*(st.left?-1:1),nod=(sp.pitch||0)*k*26;
+    this.head.setAttribute('transform',tilt?`rotate(${tilt.toFixed(1)} 120 150)`:'');
+    this.head.querySelector('.face').setAttribute('transform',nod?`translate(0 ${nod.toFixed(1)})`:'');
+    {const blink=!still&&(now/1000)%4.2<.13;this.head.querySelectorAll('.eye').forEach(e=>e.setAttribute('transform',blink?'translate(0 104) scale(1 .12) translate(0 -104)':''))}
+  }
+}
+let rafA=0;
+function kick(){if(!rafA)rafA=requestAnimationFrame(tickA)}
+function tickA(now){rafA=0;let any=false;for(const a of avatars){if(!a.svg.isConnected){avatars.delete(a);continue}if((a.anim||(SPEC[a.sign]?.hold&&now-a.tS<500))&&!reduce()&&a.svg.getBoundingClientRect().width){a.frame(now);any=true}}if(any)kick()}
+
+// ---------- render ----------
+function applySettings(){
+  const r=document.documentElement;r.lang=['ms','en','zh-Hans'][LI()];r.style.setProperty('--fs',st.fs);
+  r.toggleAttribute('data-contrast',!!st.contrast);r.toggleAttribute('data-left',!!st.left);
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===st.lang)));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('#sizes .chip').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fs===+st.fs)));
+  $('optContrast').checked=!!st.contrast;$('optLeft').checked=!!st.left;$('optVibe').checked=!!st.vibe;$('optStill').checked=!!st.still;
+}
+let heroAv=null;
+function renderHome(){
+  renderAcct?.();
+  if(!heroAv||!heroAv.svg.isConnected)heroAv=new Isya($('heroAv'),{sign:'wave',mood:'happy'});
+  $('stPassed').textContent=`${SIGNS.filter(s=>passed(s.id)).length}/${SIGNS.length}`;
+  $('stStreak').textContent=streak();
+  $('stQuiz').textContent=st.quizBest==null?'–':`${st.quizBest}/5`;
+  const d=new Date(),s=SIGNS[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%SIGNS.length];
+  $('today').innerHTML=`<div class="avbox" id="todayAv"></div><div><div class="word">${esc(word(s))}</div><div class="small" style="font-weight:700">${esc(gloss(s))}</div><p style="margin:.5em 0">${esc(steps(s)[0]||'')}</p><a class="btn" href="#practice" data-sign="${s.id}">${esc(t('todayGo'))}</a></div>`;
+  new Isya($('todayAv'),{sign:s.id});
+}
+let filter='all';
+function renderLearn(){
+  $('filters').innerHTML=['all','daily','food','health'].map(c=>`<button class="chip" data-f="${c}" aria-pressed="${c===filter}">${esc(t(c))}</button>`).join('');
+  const list=SIGNS.filter(s=>filter==='all'||s.cat===filter);
+  $('grid').innerHTML=list.map(s=>`<button class="card" data-open="${s.id}"><span class="avbox" id="cav-${s.id}"></span><span class="cb"><span class="w">${esc(word(s))}</span><span class="g">${esc(gloss(s))}</span>${passed(s.id)?`<span class="badge b-pass">${ic('check')}${esc(t('passed'))}</span>`:''}</span></button>`).join('');
+  list.forEach(s=>new Isya($('cav-'+s.id),{sign:s.id,anim:false}));
+}
+function openDetail(id){
+  const s=SIGNS.find(x=>x.id===id);if(!s)return;
+  track(id,'seen');
+  const p=$('detail').querySelector('.panel');
+  p.innerHTML=`<button class="x" data-close aria-label="${esc(t('close'))}">${ic('x')}</button><h2 id="dW">${esc(word(s))} <span class="small">${esc(gloss(s))}</span></h2><div class="detail"><div class="avbox" id="dAv"></div><div><div class="bubble steps-b"><ol class="steps">${steps(s).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div><a class="btn" href="#practice" data-sign="${s.id}">${esc(t('practiceThis'))}</a><p class="small" style="margin-top:12px">${esc(t('avNote'))}</p></div></div>`;
+  new Isya($('dAv'),{sign:s.id});
+  showSheet('detail');
+}
+let lastFocus=null;
+function showSheet(id){lastFocus=document.activeElement;$(id).hidden=false;$(id).querySelector('[data-close]')?.focus()}
+function hideSheets(){document.querySelectorAll('.sheet').forEach(s=>s.hidden=true);lastFocus?.focus?.()}
+
+// ---------- quiz ----------
+let quiz=null,quizAv=null;
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function newQuiz(){quiz={qs:shuffle(SIGNS).slice(0,5).map(s=>({id:s.id,opts:shuffle([s.id,...shuffle(SIGNS.filter(x=>x.id!==s.id)).slice(0,3).map(x=>x.id)]),pick:null})),i:0}}
+function renderQuiz(){
+  if(!quiz)newQuiz();
+  const box=$('quiz');
+  if(quiz.i>=quiz.qs.length){
+    const sc=quiz.qs.filter(q=>q.pick===q.id).length;
+    if(!quiz.saved){st.quizBest=Math.max(st.quizBest??0,sc);st.quizHist=[...(st.quizHist||[]),{at:Date.now(),score:sc}].slice(-30);quiz.saved=true;markDay();save()}
+    const cheer=S.qCheer[LI()][sc>=5?2:sc>=3?1:0];
+    box.innerHTML=`<div class="qres"><div class="qav" id="qAv"></div><div class="bubble" style="display:inline-block;margin-bottom:10px">${esc(cheer)}</div><span class="small" style="display:block">${esc(t('qDone'))}</span><b>${sc}/5</b><div class="ctrl" style="justify-content:center"><button class="btn" id="qAgain">${esc(t('qAgain'))}</button><a class="btn alt" href="#learn">${esc(t('qLearn'))}</a></div></div>`;
+    new Isya($('qAv'),{sign:'wave',mood:sc>=3?'happy':'normal'});return;
+  }
+  const q=quiz.qs[quiz.i],ans=SIGNS.find(s=>s.id===q.id);
+  box.innerHTML=`<div class="qtop"><span>${esc(t('q').replace('{n}',quiz.i+1))}</span><span class="dots">${quiz.qs.map((x,j)=>`<i class="${j<=quiz.i?'on':''}"></i>`).join('')}</span></div><div class="qav" id="qAv"></div><div class="opts">${q.opts.map(o=>{const s=SIGNS.find(x=>x.id===o);let c='';if(q.pick){if(o===q.id)c='right';else if(o===q.pick)c='wrong'}return `<button data-opt="${o}" class="${c}" ${q.pick?'disabled':''}>${c==='right'?ic('check'):c==='wrong'?ic('x'):''}${esc(word(s))}</button>`}).join('')}</div><div class="fb" role="status">${q.pick?(q.pick===q.id?`<span style="color:var(--ok)">${ic('check')} ${esc(t('right'))}</span>`:`<span style="color:var(--bad)">${ic('x')} ${esc(t('wrongIs'))} ${esc(word(ans))}</span>`):''}</div>${q.pick?`<div class="ctrl" style="justify-content:center"><button class="btn" id="qNext">${esc(t('qNext'))}</button></div>`:''}`;
+  quizAv=new Isya($('qAv'),{sign:q.id,mood:q.pick?(q.pick===q.id?'happy':'sad'):'normal'});
+}
+
+// ---------- groups / about ----------
+function renderGroups(){
+  $('weeks').innerHTML=WEEKS.map(([h,tasks],w)=>{const done=tasks.filter((_,k)=>st.weeks[`${w}-${k}`]).length;return `<div class="week"><div class="n">${esc(t('week').replace('{n}',w+1))}</div><h3>${esc(h[LI()])}</h3>${tasks.map((x,k)=>`<label><input type="checkbox" id="wk-${w}-${k}" data-wk="${w}-${k}" ${st.weeks[`${w}-${k}`]?'checked':''}><span>${esc(x[LI()])}</span></label>`).join('')}<div class="pb"><i style="width:${done/tasks.length*100}%"></i></div></div>`}).join('');
+  $('rules').innerHTML=RULES.map(([i,b])=>`<li>${ic(i)}<b>${esc(b[LI()])}</b></li>`).join('');
+}
+function renderAbout(){
+  $('feats').innerHTML=FEATS.map(([i,b,p])=>`<li>${ic(i)}<span><b>${esc(b[LI()])}</b> ${esc(p[LI()])}</span></li>`).join('');
+  $('aiFacts').innerHTML=[['fSigns',SIGNS.map(word).join(LI()===2?'、':', ')],['fAcc',t('fAccV')],['fPeople',t('fPeopleV')]].map(([k,v])=>`<b>${esc(t(k))}</b><span>${esc(v)}</span>`).join('');
+}
+
+// ---------- practice: on-device AI ----------
+let target=SIGNS[0].id,coach=null;
+function say(key,mood,w){const b=$('coachB');b.textContent=t(key).replace('{w}',w||'');b.className='bubble'+(key==='cOk'?' ok pop':'');coach?.setMood(mood||'normal')}
+function renderPractice(){
+  $('picker').innerHTML=SIGNS.map(s=>`<button class="chip" data-pick="${s.id}" aria-pressed="${s.id===target}">${passed(s.id)?ic('check'):''}${esc(word(s))}</button>`).join('');
+  const s=SIGNS.find(x=>x.id===target);
+  if(!coach||!coach.svg.isConnected)coach=new Isya($('coachAv'),{sign:target});else coach.setSign(target);
+  $('coachW').textContent=word(s);
+  $('pSteps').innerHTML=steps(s).map(x=>`<li>${esc(x)}</li>`).join('');
+  $('camBtn').querySelector('span').textContent=t(stream?'camOff':'camOn');
+  if(!stream&&held<9999){say('cIdle');$('nextBtn').hidden=true}
+}
+let lm=null,NET=null,aiP=null,stream=null,raf=0,hist=[],held=0,lastVT=-1,mode='VIDEO';
+const work=document.createElement('canvas'),wctx=work.getContext('2d');
+async function fetchProgress(url,onBytes){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  if(!r.body)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onBytes(value.length)}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+function loadAI(){
+  if(aiP)return aiP;
+  aiP=(async()=>{
+    const bar=$('loadBar'),txt=$('loadTxt'),TOTAL=14754812+10425486+520394;let got=0;
+    bar.hidden=false;say('cLoad','think');
+    const tick=b=>{got+=b;bar.firstElementChild.style.width=Math.min(100,got/TOTAL*100)+'%';txt.textContent=`${t('loading')}… ${(got/1e6).toFixed(1)} / ${(TOTAL/1e6).toFixed(1)} MB`};
+    const base=new URL('mp/',location.href).href;
+    const [wasm,taskJ,wj]=await Promise.all([fetchProgress(base+'vision_wasm_internal.wasm',tick),fetchProgress(base+'hand_landmarker.json',tick),fetchProgress('weights.json',tick)]);
+    NET=JSON.parse(new TextDecoder().decode(wj));baseNet=NET;if(liveModel)NET=netFrom(liveModel);
+    const task=Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(taskJ)).b64),c=>c.charCodeAt(0));
+    const {HandLandmarker}=await import('./mp/vision_bundle.js');
+    const wasmUrl=URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}));
+    const fs={wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:wasmUrl};
+    const opts=d=>({baseOptions:{modelAssetBuffer:task,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.3,minTrackingConfidence:.3});
+    const make=async f=>{try{return await HandLandmarker.createFromOptions(f,opts('GPU'))}catch(e){return await HandLandmarker.createFromOptions(f,opts('CPU'))}};
+    try{lm=await make(fs)}catch(e){lm=await make({...fs,wasmBinaryPath:base+'vision_wasm_internal.wasm'})}
+    mode='VIDEO';bar.hidden=true;txt.textContent='';
+  })().catch(e=>{aiP=null;$('loadBar').hidden=true;$('loadTxt').textContent=t('aiFail');console.error(e);throw e});
+  return aiP;
+}
+function handVec(l){const o=l[0],p=l.map(q=>[q.x-o.x,q.y-o.y,q.z-o.z]);const s=Math.max(...p.map(q=>Math.hypot(q[0],q[1])))||1;return p.flatMap(q=>q.map(v=>v/s))}
+function feats(res){
+  const L=res.landmarks;if(!L||!L.length)return null;const H=res.handedness||res.handednesses||[];
+  const slot={Left:null,Right:null};L.forEach((l,i)=>{const side=H[i]?.[0]?.categoryName;if(side in slot&&!slot[side])slot[side]=handVec(l)});
+  const z=new Array(63).fill(0);return [...(slot.Left||z),...(slot.Right||z),slot.Left?1:0,slot.Right?1:0];
+}
+function predict(x){let h=x;NET.layers.forEach((L,li)=>{const W=L.W,out=L.b.slice();for(let i=0;i<h.length;i++){const v=h[i];if(v){const r=W[i];for(let j=0;j<out.length;j++)out[j]+=v*r[j]}}h=li<NET.layers.length-1?out.map(v=>v>0?v:0):out});const m=Math.max(...h),e=h.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s)}
+const flipOn=()=>$('flip').checked;
+function toWork(src,w,h){const sc=Math.min(1,640/w);work.width=Math.round(w*sc);work.height=Math.round(h*sc);wctx.save();if(flipOn()){wctx.translate(work.width,0);wctx.scale(-1,1)}wctx.drawImage(src,0,0,work.width,work.height);wctx.restore();return work}
+const CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHands(res,mirrorView,srcW,srcH){
+  const c=$('ov'),r=c.getBoundingClientRect();c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+  if(!res?.landmarks)return;
+  const sc=Math.max(c.width/srcW,c.height/srcH),ox=(c.width-srcW*sc)/2,oy=(c.height-srcH*sc)/2,fx=mirrorView!==flipOn();
+  g.lineWidth=3*devicePixelRatio;g.strokeStyle='#20b8a8';g.fillStyle='#fff';
+  for(const l of res.landmarks){const P=l.map(p=>[ox+((fx?1-p.x:p.x)*srcW)*sc,oy+p.y*srcH*sc]);g.beginPath();for(const [a,b] of CON){g.moveTo(...P[a]);g.lineTo(...P[b])}g.stroke();for(const p of P){g.beginPath();g.arc(p[0],p[1],4*devicePixelRatio,0,7);g.fill()}}
+}
+const nameOf=i=>{const s=SIGNS.find(x=>x.id===NET.labels[i]);return s?word(s):NET.labels[i]};
+function showBars(probs){
+  if(!probs){$('bars').innerHTML='';return}
+  const top=probs.map((p,i)=>[p,i]).sort((a,b)=>b[0]-a[0]).slice(0,3);
+  $('bars').innerHTML=top.map(([p,i])=>`<div class="bar"><span>${esc(nameOf(i))}</span><span class="tr"><i style="width:${(p*100).toFixed(0)}%"></i></span><span>${(p*100).toFixed(0)}%</span></div>`).join('');
+}
+function ring(p,ok){const r=$('ring');r.hidden=p==null;if(p!=null){r.style.setProperty('--p',p);r.classList.toggle('ok',!!ok)}}
+function success(){
+  track(target,'pass');markDay();
+  if(st.vibe&&navigator.vibrate)try{navigator.vibrate([80,60,80])}catch(e){}
+  ring(100,true);say('cOk','happy');$('nextBtn').hidden=false;
+  $('picker').querySelector(`[data-pick="${target}"]`)?.insertAdjacentHTML('afterbegin',ic('check'));
+}
+function loop(){
+  raf=requestAnimationFrame(loop);
+  const v=$('vid');if(!lm||v.readyState<2||v.currentTime===lastVT)return;lastVT=v.currentTime;
+  const res=lm.detectForVideo(toWork(v,v.videoWidth,v.videoHeight),performance.now());
+  drawHands(res,true,v.videoWidth,v.videoHeight);
+  const f=feats(res);
+  if(held>=9999){return}
+  if(!f){hist=[];held=0;ring(null);say('cNoHand','sad');showBars(null);return}
+  hist.push(predict(f));if(hist.length>8)hist.shift();
+  const avg=hist[0].map((_,j)=>hist.reduce((a,h)=>a+h[j],0)/hist.length);showBars(avg);
+  const ti=NET.labels.indexOf(target),top=avg.indexOf(Math.max(...avg));
+  if(ti<0){held=0;ring(null);say('notTrained','sad');return}
+  if(top===ti&&avg[ti]>=.7){held++;if(held>=12){held=9999;success()}else{ring(held/12*100);say('cHold','think')}}
+  else{held=0;ring(0);say('cSees','normal',nameOf(top))}
+}
+async function startCam(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+    stream=s;const v=$('vid');v.srcObject=s;v.hidden=false;$('photo').hidden=true;$('stageMsg').hidden=true;await v.play();
+    renderPractice();await loadAI();
+    if(mode!=='VIDEO'){await lm.setOptions({runningMode:'VIDEO'});mode='VIDEO'}
+    held=0;hist=[];cancelAnimationFrame(raf);loop();track(target,'try');
+  }catch(e){
+    stopCam();const m=$('stageMsg');m.hidden=false;
+    const n=e?.name;m.lastElementChild.textContent=t(['NotAllowedError','SecurityError','NotReadableError'].includes(n)?'camDenied':['NotFoundError','OverconstrainedError'].includes(n)||!navigator.mediaDevices?'noCam':'aiFail');
+    say('cIdle','sad');console.error(e);
+  }
+}
+function stopCam(){cancelAnimationFrame(raf);stream?.getTracks().forEach(x=>x.stop());stream=null;const v=$('vid');v.srcObject=null;v.hidden=true;ring(null);drawHands(null);$('camBtn').querySelector('span').textContent=t('camOn')}
+async function checkPhoto(file){
+  stopCam();held=0;
+  const img=$('photo');img.src=URL.createObjectURL(file);await img.decode();img.hidden=false;$('stageMsg').hidden=true;
+  await loadAI();
+  if(mode!=='IMAGE'){await lm.setOptions({runningMode:'IMAGE'});mode='IMAGE'}
+  const res=lm.detect(toWork(img,img.naturalWidth,img.naturalHeight));
+  drawHands(res,false,img.naturalWidth,img.naturalHeight);
+  const f=feats(res);
+  if(!f){say('cPhotoNo','sad');showBars(null);return}
+  track(target,'try');const p=predict(f);showBars(p);
+  const ti=NET.labels.indexOf(target),top=p.indexOf(Math.max(...p));if(ti<0){say('notTrained','sad');return}
+  if(top===ti&&p[ti]>=.6){held=9999;success()}else say('cSees','normal',nameOf(top));
+}
+function pick(id){target=id;held=0;hist=[];ring(stream?0:null);$('nextBtn').hidden=true;renderPractice();if(stream){say('cIdle');track(id,'try')}}
+
+
+// ---------- accounts, roles and shared data (claude.ai sign-in) ----------
+Object.assign(S,{
+ gSub:['Belajar Bahasa Isyarat Malaysia','Learn Malaysian Sign Language','学习马来西亚手语'],gChecking:['Menyemak log masuk…','Checking your sign-in…','正在确认登录…'],
+ gOut:['Sila log masuk dengan akaun Claude anda dahulu, kemudian buka semula pautan SignLent ini.','Please sign in with your Claude account first, then open this SignLent link again.','请先用 Claude 帐号登录，再重新打开这个 SignLent 链接。'],gLogin:['Log masuk','Sign in','登录'],
+ gHi:['Selamat datang, {n}!','Welcome, {n}!','欢迎，{n}！'],gAs:['Masuk sebagai','Enter as','选择身份进入'],gEnter:['Masuk','Enter','进入'],
+ gRL:['Belajar, berlatih dan kuiz','Learn, practise and take quizzes','学习、练习和测验'],gRT:['Tambah dan rakam isyarat, latih AI','Add and record signs, train the AI','新增和录入手语、训练 AI'],gRA:['Urus ahli, lihat kemajuan pelajar','Manage members, see learner progress','管理成员、查看学员进度'],
+ gNoSave:['Anda boleh belajar, tetapi kemajuan belum disimpan ke akaun. Minta pentadbir menjemput anda sebagai Editor.','You can learn, but progress isn’t saved to your account yet. Ask the admin to invite you as an Editor.','你可以学习，但进度还不会存到帐号。请管理员邀请你为编辑者。'],
+ gSwitch:['Tukar peranan','Switch role','切换身份'],
+ aLogin:['Log masuk','Log in','登录'],aReg:['Daftar akaun SignLent','Create a SignLent account','注册 SignLent 帐号'],aRegP:['Sekali sahaja. Akaun ini dipautkan kepada akaun Claude anda.','Only once. This account is linked to your Claude account.','只需一次，这个帐号会和你的 Claude 帐号绑定。'],aName:['Nama','Name','名字'],aUser:['Nama pengguna','Username','用户名'],aPass:['Kata laluan','Password','密码'],aPass2:['Ulang kata laluan','Repeat password','再输入一次密码'],aShow:['Tunjuk kata laluan','Show password','显示密码'],
+ aRegGo:['Daftar','Sign up','注册'],aPwTip:['Sekurang-kurangnya 6 aksara. Jangan guna kata laluan laman lain.','At least 6 characters. Don’t reuse a password from another site.','至少 6 个字符，不要用其他网站的密码。'],aNeedName:['Isi nama anda.','Fill in your name.','请填写名字。'],aBadUser:['Nama pengguna: 3–20 huruf kecil, nombor, _ atau .','Username: 3–20 lowercase letters, digits, _ or .','用户名：3–20 个小写字母、数字、_ 或 .'],aShort:['Kata laluan terlalu pendek.','Password is too short.','密码太短。'],aMismatch:['Kata laluan tidak sama.','Passwords don’t match.','两次密码不一样。'],
+ aWrong:['Nama pengguna atau kata laluan salah.','Wrong username or password.','用户名或密码错误。'],aForgot:['Lupa kata laluan? Minta pentadbir menetapkan semula, kemudian daftar sekali lagi.','Forgot your password? Ask the admin to reset it, then sign up again.','忘记密码？请管理员重设，再重新注册。'],
+ aNoReg:['Untuk mendaftar akaun, minta pentadbir menjemput anda sebagai Editor dahulu. Anda masih boleh belajar sebagai tetamu.','To create an account, ask the admin to invite you as an Editor first. You can still learn as a guest.','要注册帐号，请先请管理员邀请你为编辑者。你也可以先以访客身份学习。'],aGuest:['Belajar sebagai tetamu','Learn as a guest','以访客身份学习'],
+ resetPw:['Tetap semula kata laluan','Reset password','重设密码'],thUser:['Pengguna','Username','用户名'],logout:['Log keluar','Log out','登出'],gBye:['Anda telah log keluar dari SignLent. Kemajuan anda selamat dalam akaun.','You’ve logged out of SignLent. Your progress is safe in your account.','你已登出 SignLent，进度安全保存在帐号里。'],gFull:['Untuk log keluar sepenuhnya atau tukar akaun, log keluar dari Claude di claude.ai.','To sign out completely or switch accounts, sign out of Claude on claude.ai.','如要完全登出或切换帐号，请到 claude.ai 登出 Claude。'],gAcct:['Akaun Claude','Claude account','Claude 帐号'],gBack:['Masuk semula','Enter again','重新进入'],recQuick:['Taip perkataan baharu untuk dilatih','Type a new word to train','输入要训练的新单词'],recAdd:['Tambah','Add','新增'],recAdded:['“{w}” ditambah. Buka kamera dan tekan Rakam.','“{w}” added. Open the camera and press Record.','已新增「{w}」。打开摄像头，按录制。'],recExists:['Perkataan ini sudah ada.','This word already exists.','这个单词已经有了。'],
+ nStudio:['Studio','Studio','工作台'],nAdmin:['Pentadbir','Admin','管理'],
+ rLearner:['Pelajar','Learner','学员'],rTeacher:['Guru','Teacher','老师'],rAdmin:['Pentadbir','Admin','管理员'],
+ signedAs:['Log masuk sebagai','Signed in as','已登录：'],syncOn:['Kemajuan disimpan dalam akaun anda.','Progress is saved to your account.','进度已保存到你的帐号。'],
+ syncOff:['Kemajuan hanya dalam peranti ini. Minta pentadbir menjemput anda sebagai Editor untuk menyimpannya.','Progress is only on this device. Ask the admin to invite you as an Editor to save it.','进度只保存在这台设备。请管理员邀请你为编辑者，才能保存到帐号。'],
+ signedOut:['Buka halaman ini di claude.ai dan log masuk untuk menyimpan kemajuan.','Open this page on claude.ai and sign in to save your progress.','请在 claude.ai 登录后打开本页，才能保存进度。'],
+ stT:['Studio guru','Teacher studio','老师工作台'],stP:['Tambah isyarat, rakam contoh, latih AI dan terbitkan terus kepada pelajar.','Add signs, record examples, train the AI and publish straight to learners.','新增手语、录入样本、训练 AI，直接发布给学员。'],
+ gateTeacher:['Halaman ini untuk guru. Minta pentadbir menjadikan anda guru.','This page is for teachers. Ask the admin to make you a teacher.','这一页只限老师。请管理员把你设为老师。'],
+ gateAdmin:['Halaman ini hanya untuk pemilik SignLent.','This page is only for the owner of SignLent.','这一页只限 SignLent 拥有者。'],
+ stNew:['+ Isyarat baharu','+ New sign','+ 新手语'],thSign:['Isyarat','Sign','手语'],thSamples:['Contoh','Samples','样本'],thPeople:['Orang','People','人数'],thAI:['AI','AI','AI'],thPub:['Diterbitkan','Published','已发布'],
+ builtIn:['Asal','Built-in','内置'],inModel:['Dalam model','In model','已学会'],notInModel:['Belum dilatih','Not trained','未训练'],pubOn:['Terbit','Published','已发布'],pubOff:['Draf','Draft','草稿'],
+ edit:['Ubah','Edit','编辑'],del:['Padam','Delete','删除'],delAsk:['Tekan lagi untuk padam','Tap again to delete','再按一次删除'],publish:['Terbitkan','Publish','发布'],unpublish:['Jadikan draf','Unpublish','取消发布'],
+ recT:['Rakam contoh','Record examples','录入样本'],recSign:['Isyarat','Sign','手语'],recIdle:['Buka kamera, kemudian tekan Rakam. Hanya titik tangan disimpan, bukan video.','Open the camera, then press Record. Only hand points are saved, not video.','打开摄像头，再按录制。只保存手部关键点，不保存视频。'],
+ recGo:['Rakam 50','Record 50','录制 50 个'],recCount:['{n} contoh daripada anda · {t} jumlah','{n} samples from you · {t} total','你录了 {n} 个 · 共 {t} 个'],recSaved:['Disimpan.','Saved.','已保存。'],recShow:['Tunjukkan tangan…','Show your hand…','请伸出手…'],recTip:['Ubah sedikit jarak dan sudut antara pusingan. Cuba sekurang-kurangnya 3 orang setiap isyarat.','Change distance and angle a little between rounds. Aim for at least 3 people per sign.','每轮之间稍微改变距离和角度。每个手语最好有 3 个人以上录。'],
+ trT:['Latih AI','Train the AI','训练 AI'],trP:['Latih semula dengan 10 isyarat asal dan semua contoh rakaman. Model baharu terus digunakan oleh pelajar.','Retrain with the 10 original signs plus every recorded sample. The new model goes live for learners straight away.','用原本 10 个手语加上所有录入的样本重新训练。新模型会直接给学员使用。'],
+ trGo:['Latih sekarang','Train now','开始训练'],trLoad:['Memuat data…','Loading data…','正在加载数据…'],trEpoch:['Latihan {e}/{n}…','Training {e}/{n}…','训练中 {e}/{n}…'],trDone:['Siap! Ketepatan ujian {a}. Model baharu kini digunakan.','Done! Test accuracy {a}. The new model is now live.','完成！测试准确率 {a}。新模型已经上线。'],
+ trNeed:['Perlu sekurang-kurangnya 20 contoh untuk setiap isyarat baharu.','Each new sign needs at least 20 samples.','每个新手语至少需要 20 个样本。'],trWeak:['Paling banyak salah:','Most mistakes:','最常认错：'],trTestOn:['Ujian pada orang yang tidak dilatih: {s}','Tested on people left out of training: {s}','用没参与训练的人测试：{s}'],
+ fT:['Isyarat baharu','New sign','新手语'],fBm:['Nama (BM)','Name (Malay)','名称（马来文）'],fEn:['Nama (English)','Name (English)','名称（英文）'],fZh:['Nama (中文)','Name (Chinese)','名称（中文）'],fCat:['Kategori','Category','类别'],fLoc:['Kedudukan tangan (untuk Isya)','Hand position (for Isya)','手的位置（给 Isya 用）'],
+ fStepsBm:['Langkah (BM), satu baris setiap langkah','Steps (Malay), one per line','步骤（马来文），每行一步'],fStepsEn:['Langkah (English)','Steps (English)','步骤（英文）'],fStepsZh:['Langkah (中文)','Steps (Chinese)','步骤（中文）'],fSave:['Simpan','Save','保存'],fNeed:['Isi nama isyarat.','Fill in the sign name.','请填写手语名称。'],
+ locForehead:['Dahi','Forehead','额头'],locEar:['Tepi telinga','Beside the ear','耳朵旁'],locMouth:['Mulut','Mouth','嘴巴'],locChin:['Dagu','Chin','下巴'],locCheek:['Pipi','Cheek','脸颊'],locChest:['Dada','Chest','胸前'],locFront:['Depan badan','In front of the body','身体前方'],
+ notTrained:['AI belum belajar isyarat ini. Guru perlu merakam dan melatih dahulu.','The AI hasn’t learned this sign yet. A teacher needs to record and train it first.','AI 还没学会这个手语，需要老师先录入并训练。'],
+ adT:['Pentadbir','Admin','管理'],adLearners:['Pelajar dan guru','Learners and teachers','学员和老师'],
+ adInvite:['Untuk menambah orang: kongsi halaman ini dari menu Kongsi dan jemput mereka sebagai Editor. Selepas mereka membuka halaman, mereka muncul di sini dan anda boleh jadikan mereka guru.','To add people: share this page from the Share menu and invite them as Editors. Once they open the page they appear here, and you can make them teachers.','新增成员：在分享菜单把本页分享出去，并邀请对方为编辑者。他们打开页面后就会出现在这里，你可以把他们设为老师。'],
+ thName:['Nama','Name','名字'],thRole:['Peranan','Role','角色'],thLast:['Aktif terakhir','Last active','最近活动'],thPassed:['Lulus','Passed','通过'],thQuiz:['Kuiz','Quiz','测验'],thDays:['Hari','Days','天数'],
+ makeTeacher:['Jadikan guru','Make teacher','设为老师'],makeLearner:['Jadikan pelajar','Make learner','设为学员'],view:['Lihat','View','查看'],
+ kMembers:['ahli','members','位成员'],kActive:['aktif 7 hari','active in 7 days','7 天内活跃'],kSigns:['isyarat','signs','个手语'],kSamples:['contoh rakaman','recorded samples','个录入样本'],
+ adModels:['Versi model AI','AI model versions','AI 模型版本'],thWhen:['Bila','When','时间'],thBy:['Oleh','By','训练者'],thSigns:['Isyarat','Signs','手语数'],thAcc:['Ketepatan','Accuracy','准确率'],live:['Sedang digunakan','Live','使用中'],useThis:['Guna yang ini','Use this one','改用这个'],original:['Model asal (10 isyarat)','Original model (10 signs)','原始模型（10 个手语）'],
+ evSeen:['Lihat','Viewed','查看'],evTry:['Cuba','Tried','练习'],evPass:['Lulus AI','Passed AI','通过 AI'],evQuiz:['Kuiz','Quiz','测验'],noData:['Belum ada data.','No data yet.','还没有数据。'],someone:['Seseorang','Someone','某人'],never:['–','–','–']
+});
+const LOC={forehead:[104,62],ear:[48,108],mouth:[112,150],chin:[120,166],cheek:[70,140],chest:[120,214],front:[120,196]};
+const BUILTIN=SIGNS.map(s=>s.id);
+let user=null,db=null,uid=null,isOwner=false,role='learner',canSave=false,acctReady=false;
+let custom={},liveModel=null,members={},roles={},progressAll={};
+const b64f=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const fb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Float32Array(u.buffer)};
+const tf=(k,o)=>Object.entries(o).reduce((s,[a,b])=>s.replace('{'+a+'}',b),t(k));
+const when=ms=>{if(!ms)return '–';const d=new Date(ms);return d.toLocaleDateString(['ms','en','zh-CN'][LI()],{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(['ms','en','zh-CN'][LI()],{hour:'2-digit',minute:'2-digit'})};
+const isTeacher=()=>(isOwner||role==='teacher')&&st.mode!=='learner'&&!(st.mode==='teacher'&&false);
+const isAdminMode=()=>isOwner&&(st.mode||'admin')==='admin';
+
+// apply custom signs from the database to the learner views (in place, so every view sees them)
+function applyCustom(){
+  SIGNS.splice(BUILTIN.length);
+  for(const c of Object.values(custom)){
+    if(!c.kf||!Array.isArray(c.w))continue;
+    KF[c.id]=c.kf;const a=LOC[c.loc]||LOC.front,sides=Object.keys(c.kf);
+    SPEC[c.id]={at:sides.length>1?{L:[a[0]+30,a[1]+6],R:[a[0]-30,a[1]]}:{[sides[0]]:a},roll:0,pitch:0};
+    if(c.published||isTeacher())SIGNS.push({id:c.id,w:c.w,cat:c.cat||'daily',s:c.s,custom:true,published:!!c.published});
+  }
+}
+async function initAccount(){
+  // opened outside claude.ai (GitHub Pages, localhost, a file): no accounts, learn as a guest with progress on this device
+  if(location.protocol==='file:'||/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){acctReady=true;gateDone=true;authed=true;st.mode='learner';renderGate();renderAcct();return}
+  try{user=await window.claude?.use?.('user')}catch(e){}
+  try{db=await window.claude?.use?.('db')}catch(e){}
+  if(user){try{uid=await user.id()}catch(e){}try{isOwner=!!(await user.isOwner())}catch(e){}}
+  if(!db||!uid){acctReady=true;renderAcct();renderGate();return}
+  try{const r=await db.doc('roles/'+uid).get();if(r.exists)role=r.data().role||'learner'}catch(e){}
+  if(isOwner)role='admin';
+  try{await db.doc('members/'+uid).set({id:uid,last:Date.now()});canSave=true}catch(e){canSave=false}
+  if(canSave){try{const p=await db.doc('progress/'+uid).get();if(p.exists)mergeProgress(p.data())}catch(e){}}
+  db.collection('signs').onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;custom={};q.docs.forEach(d=>{const v=d.data();custom[v.id||d.id]={...v,id:v.id||d.id}});applyCustom();refreshView()},()=>{});
+  db.doc('config/live').onSnapshot(async s=>{const id=s.exists?s.data().model:null;if(!id){liveModel=null;if(NET&&NET.custom)NET=baseNet;return}try{const m=await db.doc('models/'+id).get();if(m.exists){liveModel={...m.data(),id};if(baseNet)NET=netFrom(liveModel)}}catch(e){}},()=>{});
+  acctReady=true;renderAcct();renderGate();refreshView();
+}
+function refreshView(){if(!$('detail').hidden||!$('signForm').hidden)return;const v=location.hash.slice(1)||'home';const f={home:renderHome,learn:renderLearn,practice:renderPractice,studio:renderStudio}[v];if(f)f()}
+async function renderAcct(){
+  document.querySelectorAll('.r-teacher').forEach(e=>e.hidden=!isTeacher());
+  document.querySelectorAll('.r-admin').forEach(e=>e.hidden=!isAdminMode());
+  const box=$('acct');if(!box)return;box.hidden=!acctReady;if(!acctReady)return;
+  if(!uid){box.innerHTML=`<span>${esc(t('signedOut'))}</span>`;return}
+  let name='';try{name=(await user.profiles([uid]))[uid]?.name||''}catch(e){}
+  box.innerHTML=`<span>${esc(t('signedAs'))} <b class="nm"></b></span><span class="role">${esc(t(isAdminMode()?'rAdmin':isTeacher()?'rTeacher':'rLearner'))}</span><span class="small">${esc(t(canSave?'syncOn':'syncOff'))}</span>${(isOwner||role==='teacher')?`<button class="chip" id="switchRole">${esc(t('gSwitch'))}</button>`:''}<button class="chip" id="logoutBtn">${esc(t('logout'))}</button>`;
+  box.querySelector('.nm').textContent=account?.name?`${account.name} (@${account.username})`:name||t('someone');
+}
+function mergeProgress(r){
+  for(const [k,v] of Object.entries(r.prog||{})){const a=st.prog[k]||{};st.prog[k]={seen:a.seen||v.seen,passed:a.passed||v.passed,tries:Math.max(a.tries||0,v.tries||0),first:Math.min(a.first||Infinity,v.first||Infinity)===Infinity?undefined:Math.min(a.first||Infinity,v.first||Infinity),passedAt:a.passedAt&&v.passedAt?Math.min(a.passedAt,v.passedAt):a.passedAt||v.passedAt}}
+  st.days=[...new Set([...(st.days||[]),...(r.days||[])])].sort().slice(-90);
+  st.quizBest=Math.max(st.quizBest??-1,r.quizBest??-1);if(st.quizBest<0)st.quizBest=null;
+  st.weeks={...(r.weeks||{}),...st.weeks};
+  const qh=new Map([...(r.quizHist||[]),...(st.quizHist||[])].map(q=>[q.at,q]));st.quizHist=[...qh.values()].sort((a,b)=>a.at-b.at).slice(-30);
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+}
+let pushT=0,pushing=false;
+function pushProgress(){
+  if(!canSave)return;clearTimeout(pushT);
+  pushT=setTimeout(async()=>{if(pushing){pushProgress();return}pushing=true;try{await db.doc('progress/'+uid).set({id:uid,prog:st.prog,days:st.days,quizBest:st.quizBest,quizHist:st.quizHist||[],weeks:st.weeks,updated:Date.now()})}catch(e){}pushing=false},1500);
+}
+function track(id,ev){const p=st.prog[id]={...st.prog[id]};const now=Date.now();if(ev==='seen'){p.seen=true;p.first=p.first||now}if(ev==='try'){p.tries=(p.tries||0)+1;p.first=p.first||now}if(ev==='pass'){p.passed=true;p.passedAt=p.passedAt||now}save()}
+
+
+// ---------- sign-in gate shown before the app ----------
+let gateDone=false,gateAvO=null,loggedOut=false;
+const SKEY='signlent-session';let account,authed=false;
+const sessOk=()=>{try{const v=JSON.parse(localStorage.getItem(SKEY)||'null');return !!(v&&v.uid===uid&&v.exp>Date.now())}catch(e){return false}};
+const setSess=on=>{try{on?localStorage.setItem(SKEY,JSON.stringify({uid,exp:Date.now()+12*3600e3})):localStorage.removeItem(SKEY)}catch(e){}};
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(salt),c=>c.charCodeAt(0)),iterations:150000,hash:'SHA-256'},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
+function isyaReact(){if(!gateAvO)return;const a=document.activeElement,pw=a&&a.dataset&&'pw' in a.dataset,show=document.querySelector('#gateCard .pwEye')?.getAttribute('aria-pressed')==='true';
+  const want=pw?(show?'peek':'cover'):'wave';if(gateAvO.sign!==want){gateAvO.setSign(want);gateAvO.setMood(want==='wave'?'happy':want==='peek'?'think':'normal')}}
+async function renderGate(){
+  const g=$('gate'),c=$('gateCard');if(gateDone){g.hidden=true;document.body.classList.remove('locked');return}
+  g.hidden=false;document.body.classList.add('locked');
+  if(!gateAvO||!gateAvO.svg.isConnected)gateAvO=new Isya($('gateAv'),{sign:'wave',mood:'happy'});
+  if(!acctReady){c.innerHTML=`<p style="color:var(--mute);text-align:center;margin:6px 0">${esc(t('gChecking'))}</p>`;return}
+  if(!uid){c.innerHTML=`<p style="color:var(--ink)">${esc(t('gOut'))}</p><a class="btn" href="https://claude.ai/login">${esc(t('gLogin'))}</a>`;return}
+  if(account===undefined){account=null;if(db){try{const a=await db.doc('accounts/'+uid).get();account=a.exists?a.data():null}catch(e){}}if(account)authed=sessOk()}
+  let cname='';try{cname=(await user.profiles([uid]))[uid]?.name||''}catch(e){}
+  const pwField=(id,label,ac)=>`<label class="fld"><span>${esc(t(label))}</span><span style="display:flex;gap:6px"><input id="${id}" type="password" data-pw autocomplete="${ac}" style="flex:1"><button type="button" class="chip pwEye" aria-label="${esc(t('aShow'))}" aria-pressed="false">${ic('eye')}</button></span></label>`;
+  const foot=`<p class="small" style="color:var(--mute);margin-top:12px">${esc(t('gAcct'))}: <b class="gacc"></b>. ${esc(t('gFull'))}</p>`;
+  if(!authed){
+    if(account){
+      c.innerHTML=`${loggedOut?`<p style="font-weight:800;color:var(--ok);margin:0 0 8px">${esc(t('gBye'))}</p>`:''}<h2 style="margin:0 0 10px">${esc(t('aLogin'))}</h2><label class="fld"><span>${esc(t('aUser'))}</span><input id="aU" autocomplete="username"></label>${pwField('aP','aPass','current-password')}<p class="small" id="aMsg" role="alert" style="color:var(--bad)"></p><button class="btn" id="aGo">${esc(t('aLogin'))}</button><p class="small" style="color:var(--mute);margin-top:10px">${esc(t('aForgot'))}</p>`+foot;
+      $('aU').value=account.username||'';
+      $('aGo').onclick=async()=>{const u=$('aU').value.trim().toLowerCase(),p=$('aP').value;$('aMsg').textContent='';
+        if(u!==String(account.username).toLowerCase()||!p||await hashPw(p,account.salt)!==account.hash){$('aMsg').textContent=t('aWrong');gateAvO.setSign('wave');gateAvO.setMood('sad');$('aP').value='';return}
+        authed=true;loggedOut=false;setSess(true);renderGate();renderAcct()};
+    }else if(canSave){
+      c.innerHTML=`<h2 style="margin:0 0 4px">${esc(t('aReg'))}</h2><p class="small" style="color:var(--mute)">${esc(t('aRegP'))}</p><label class="fld"><span>${esc(t('aName'))}</span><input id="aN" autocomplete="name"></label><label class="fld"><span>${esc(t('aUser'))}</span><input id="aU" autocomplete="username" placeholder="ali_usm"></label>${pwField('aP','aPass','new-password')}${pwField('aP2','aPass2','new-password')}<p class="small" style="color:var(--mute)">${esc(t('aPwTip'))}</p><p class="small" id="aMsg" role="alert" style="color:var(--bad)"></p><button class="btn" id="aGo">${esc(t('aRegGo'))}</button>`+foot;
+      $('aN').value=cname;
+      $('aGo').onclick=async()=>{const n=$('aN').value.trim(),u=$('aU').value.trim().toLowerCase(),p=$('aP').value,p2=$('aP2').value;const m=$('aMsg');
+        if(!n){m.textContent=t('aNeedName');return}if(!/^[a-z0-9_.]{3,20}$/.test(u)){m.textContent=t('aBadUser');return}if(p.length<6){m.textContent=t('aShort');return}if(p!==p2){m.textContent=t('aMismatch');return}
+        const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+        try{const acc={id:uid,username:u,name:n,salt,hash:await hashPw(p,salt),created:Date.now()};await db.doc('accounts/'+uid).set(acc);account=acc;authed=true;setSess(true);renderGate();renderAcct()}catch(e){m.textContent=String(e.message||e)}};
+    }else{
+      c.innerHTML=`<p style="color:var(--ink);font-weight:700">${esc(t('aNoReg'))}</p><button class="btn" id="aGuest">${esc(t('aGuest'))}</button>`+foot;
+      $('aGuest').onclick=()=>{authed=true;st.mode='learner';gateDone=true;renderGate();renderAcct();route()};
+    }
+    c.querySelector('.gacc').textContent=cname||t('someone');
+    c.querySelectorAll('[data-pw]').forEach(inp=>{inp.addEventListener('focus',isyaReact);inp.addEventListener('blur',()=>setTimeout(isyaReact,0));inp.addEventListener('keydown',e=>{if(e.key==='Enter')$('aGo')?.click()})});
+    c.querySelectorAll('.pwEye').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';c.querySelectorAll('.pwEye').forEach(x=>x.setAttribute('aria-pressed',String(on)));c.querySelectorAll('[data-pw]').forEach(x=>x.type=on?'text':'password');b.closest('.fld').querySelector('input').focus();isyaReact()});
+    isyaReact();return;
+  }
+  const opts=[['learner','rLearner','gRL']];if(isOwner||role==='teacher')opts.push(['teacher','rTeacher','gRT']);if(isOwner)opts.push(['admin','rAdmin','gRA']);
+  const cur=opts.some(o=>o[0]===st.mode)?st.mode:opts[opts.length-1][0];
+  if(opts.length===1){st.mode='learner';save();gateDone=true;renderGate();renderAcct();route();return}
+  c.innerHTML=`<h2 style="margin:0 0 4px" class="gname"></h2><div style="font-weight:800;color:var(--mute)">${esc(t('gAs'))}</div><div class="roles">${opts.map(([v,k,d])=>`<label><input type="radio" name="gmode" value="${v}" ${v===cur?'checked':''}><span>${esc(t(k))}<small>${esc(t(d))}</small></span></label>`).join('')}</div><button class="btn" id="gateGo">${esc(t('gEnter'))}</button>`+foot;
+  c.querySelector('.gname').textContent=tf('gHi',{n:account?.name||cname||t('someone')});c.querySelector('.gacc').textContent=cname||t('someone');
+  if(gateAvO.sign!=='wave'){gateAvO.setSign('wave');gateAvO.setMood('happy')}
+  $('gateGo').onclick=()=>{st.mode=c.querySelector('input[name=gmode]:checked')?.value||'learner';save();gateDone=true;renderGate();renderAcct();const v=location.hash.slice(1);if((v==='studio'&&!isTeacher())||(v==='admin'&&!isAdminMode()))location.hash='#home';else route()};
+}
+
+// ---------- the network: weights as 2D arrays, from weights.json or a saved model ----------
+let baseNet=null;
+function netFrom(m){const sz=m.sizes,layers=[];for(let l=0;l<sz.length-1;l++){const W=fb64(m.W[l]),b=Array.from(fb64(m.B[l]));const rows=[];for(let i=0;i<sz[l];i++)rows.push(Array.from(W.subarray(i*sz[l+1],(i+1)*sz[l+1])));layers.push({W:rows,b})}return {labels:m.labels,layers,custom:true}}
+
+// ---------- teacher studio ----------
+let samplesMeta=null;
+async function loadSamplesMeta(){
+  if(!db)return {};const q=await db.collection('samples').get();const m={};
+  q.docs.forEach(d=>{const v=d.data();(m[v.sign]??={n:0,by:new Set(),mine:0});m[v.sign].n+=v.n||0;m[v.sign].by.add(v.by);if(v.by===uid)m[v.sign].mine+=v.n||0});
+  samplesMeta=m;return m;
+}
+async function renderStudio(){
+  const gate=$('studioGate'),body=$('studioBody');
+  if(!isTeacher()){gate.innerHTML=`<div class="note">${esc(t(uid?'gateTeacher':'signedOut'))}</div>`;body.hidden=true;return}
+  gate.innerHTML='';body.hidden=false;
+  const meta=await loadSamplesMeta().catch(()=>({}));
+  const inModel=new Set(liveModel?.labels||BUILTIN);
+  const all=[...SIGNS.filter(s=>!s.custom),...Object.values(custom).filter(c=>Array.isArray(c.w))];
+  $('signRows').innerHTML=all.map(s=>{const m=meta[s.id]||{n:0,by:new Set()},c=custom[s.id];const nm=s.w?.[LI()]||s.w?.[0]||s.id;
+    return `<tr><td><b>${esc(nm)}</b> ${c?'':`<span class="pill">${esc(t('builtIn'))}</span>`}</td><td>${m.n}</td><td>${m.by.size}</td><td><span class="pill ${inModel.has(s.id)?'on':''}">${esc(t(inModel.has(s.id)?'inModel':'notInModel'))}</span></td><td>${c?`<span class="pill ${c.published?'on':''}">${esc(t(c.published?'pubOn':'pubOff'))}</span>`:'<span class="pill on">✓</span>'}</td><td>${c?`<button class="chip" data-pub="${esc(s.id)}">${esc(t(c.published?'unpublish':'publish'))}</button> <button class="chip" data-edit="${esc(s.id)}">${esc(t('edit'))}</button> <button class="chip" data-del="${esc(s.id)}">${esc(t('del'))}</button>`:''}</td></tr>`}).join('');
+  const cur=$('recSign').value;
+  $('recSign').innerHTML=all.map(s=>`<option value="${esc(s.id)}">${esc(s.w?.[LI()]||s.w?.[0]||s.id)}</option>`).join('');
+  if(cur&&all.some(s=>s.id===cur))$('recSign').value=cur;
+  recCount();
+}
+function recCount(){const id=$('recSign').value,m=samplesMeta?.[id]||{n:0,mine:0};$('rTxt').textContent=tf('recCount',{n:(m.mine||0)+rBuf.length,t:m.n+rBuf.length})+' · '+t('recTip')}
+function openSignForm(id){
+  const c=custom[id]||{w:['','',''],cat:'daily',loc:'chest',s:[[],[],[]]};
+  const p=$('signForm').querySelector('.panel');
+  p.innerHTML=`<button class="x" data-close aria-label="${esc(t('close'))}">${ic('x')}</button><h2>${esc(t('fT'))}</h2><form id="sf"><div class="grid3"><label class="fld"><span>${esc(t('fBm'))}</span><input id="sfBm" required></label><label class="fld"><span>${esc(t('fEn'))}</span><input id="sfEn"></label><label class="fld"><span>${esc(t('fZh'))}</span><input id="sfZh"></label></div><div class="grid3"><label class="fld"><span>${esc(t('fCat'))}</span><select id="sfCat">${['daily','food','health'].map(k=>`<option value="${k}">${esc(t(k))}</option>`).join('')}</select></label><label class="fld"><span>${esc(t('fLoc'))}</span><select id="sfLoc">${Object.keys(LOC).map(k=>`<option value="${k}">${esc(t('loc'+k[0].toUpperCase()+k.slice(1)))}</option>`).join('')}</select></label></div><label class="fld"><span>${esc(t('fStepsBm'))}</span><textarea id="sfSbm"></textarea></label><label class="fld"><span>${esc(t('fStepsEn'))}</span><textarea id="sfSen"></textarea></label><label class="fld"><span>${esc(t('fStepsZh'))}</span><textarea id="sfSzh"></textarea></label><p class="small" id="sfMsg"></p><button class="btn" type="button" id="sfSave">${esc(t('fSave'))}</button></form>`;
+  $('sfBm').value=c.w[0]||'';$('sfEn').value=c.w[1]||'';$('sfZh').value=c.w[2]||'';$('sfCat').value=c.cat||'daily';$('sfLoc').value=c.loc||'chest';
+  $('sfSbm').value=(c.s[0]||[]).join('\n');$('sfSen').value=(c.s[1]||[]).join('\n');$('sfSzh').value=(c.s[2]||[]).join('\n');
+  $('sfSave').onclick=async e=>{
+    const lines=x=>x.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,4);
+    const bm=$('sfBm').value.trim(),sbm=lines($('sfSbm').value);if(!bm){$('sfMsg').textContent=t('fNeed');return}
+    const sid=id||(bm.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'sign')+'_'+Date.now().toString(36);
+    const en=$('sfEn').value.trim(),zh=$('sfZh').value.trim(),sen=lines($('sfSen').value),szh=lines($('sfSzh').value);
+    const doc={...(custom[sid]||{}),id:sid,w:[bm,en||bm,zh||bm],cat:$('sfCat').value,loc:$('sfLoc').value,s:[sbm,sen.length?sen:sbm,szh.length?szh:sbm],by:custom[sid]?.by||uid,at:Date.now(),published:custom[sid]?.published??true};
+    try{await db.doc('signs/'+sid).set(doc);hideSheets();$('recSign').value=sid}catch(err){$('sfMsg').textContent=String(err.message||err)}
+  };
+  showSheet('signForm');
+}
+// recorder
+let rStream=null,rRaf=0,rBuf=[],rTarget=0,rLastT=-1,rLast=0;
+async function rStart(){
+  try{rStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false})}catch(e){$('rMsg').hidden=false;$('rMsg').firstElementChild.textContent=t('camDenied');return}
+  const v=$('rVid');v.srcObject=rStream;v.hidden=false;$('rMsg').hidden=true;await v.play();$('rCam').textContent=t('camOff');
+  await loadAI();if(mode!=='VIDEO'){await lm.setOptions({runningMode:'VIDEO'});mode='VIDEO'}
+  $('rRec').disabled=false;cancelAnimationFrame(rRaf);rLoop();
+}
+function rStop(){cancelAnimationFrame(rRaf);rStream?.getTracks().forEach(x=>x.stop());rStream=null;const v=$('rVid');v.srcObject=null;v.hidden=true;$('rMsg').hidden=false;$('rCam').textContent=t('camOn');$('rRec').disabled=true;rTarget=0}
+function rLoop(){
+  rRaf=requestAnimationFrame(rLoop);const v=$('rVid');if(!lm||v.readyState<2||v.currentTime===rLastT)return;rLastT=v.currentTime;
+  const res=lm.detectForVideo(toWork(v,v.videoWidth,v.videoHeight),performance.now());
+  drawOn($('rOv'),res,true,v.videoWidth,v.videoHeight);
+  if(rTarget>0){const f=feats(res),now=performance.now();
+    if(!f){$('rTxt').textContent=t('recShow');return}
+    if(now-rLast>66){rBuf.push(f);rLast=now;rTarget--;$('rBar').style.width=((50-rTarget)/50*100)+'%';recCount();if(rTarget===0)rSave()}}
+}
+async function rSave(){
+  const sign=$('recSign').value;if(!rBuf.length)return;const data=new Float32Array(rBuf.length*128);rBuf.forEach((f,i)=>data.set(f,i*128));
+  const n=rBuf.length;rBuf=[];
+  try{{const sidd=`${sign}-${String(uid).slice(-8)}-${Date.now()}`;await db.doc('samples/'+sidd).set({_id:sidd,sign,by:uid,n,data:b64f(data),at:Date.now()})};
+    (samplesMeta[sign]??={n:0,by:new Set(),mine:0});samplesMeta[sign].n+=n;samplesMeta[sign].mine+=n;samplesMeta[sign].by.add(uid);
+    if(custom[sign]&&!custom[sign].kf){const kf=medoidKF(chunks(data));if(kf)await db.doc('signs/'+sign).update({kf})}
+    $('rTxt').textContent=t('recSaved')+' '+tf('recCount',{n:samplesMeta[sign].mine,t:samplesMeta[sign].n});$('rBar').style.width='0%';renderStudioRows();
+  }catch(e){$('rTxt').textContent=String(e.message||e)}
+}
+const renderStudioRows=()=>{if(location.hash==='#studio')renderStudio()};
+const chunks=a=>{const o=[];for(let i=0;i<a.length;i+=128)o.push(a.subarray(i,i+128));return o};
+function medoidKF(rows){
+  if(!rows.length)return null;const key=r=>`${r[126]}${r[127]}`,cnt={};rows.forEach(r=>cnt[key(r)]=(cnt[key(r)]||0)+1);
+  const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],R=rows.filter(r=>key(r)===best);
+  const mu=new Float32Array(128);R.forEach(r=>r.forEach((v,i)=>mu[i]+=v/R.length));
+  let bi=0,bd=Infinity;R.forEach((r,j)=>{let d=0;for(let i=0;i<128;i++)d+=(r[i]-mu[i])**2;if(d<bd){bd=d;bi=j}});
+  const r=R[bi],kf={},pts=o=>Array.from({length:21},(_,i)=>[0,1,2].map(k=>+r[o+i*3+k].toFixed(3)));
+  if(r[126])kf.L=pts(0);if(r[127])kf.R=pts(63);return kf;
+}
+function drawOn(c,res,mirrorView,srcW,srcH){const keep=$('ov');c.id='ov';keep.id='ovTmp';try{drawHands(res,mirrorView,srcW,srcH)}finally{c.id='rOv';keep.id='ov'}}
+
+// ---------- in-browser training: 128 -> 128 -> 64 -> classes, Adam, jitter, early stopping ----------
+async function train(){
+  const out=$('tOut'),bar=$('tBar'),btn=$('trainBtn');btn.disabled=true;out.textContent=t('trLoad');bar.style.width='0%';
+  try{
+    const base=await (await fetch('base.json')).json(),BX=fb64(base.X),by=Uint8Array.from(atob(base.y),c=>c.charCodeAt(0)),bt=Uint8Array.from(atob(base.test),c=>c.charCodeAt(0));
+    const q=await db.collection('samples').get();const bySign={};
+    q.docs.forEach(d=>{const v=d.data();if(!(v.sign in custom)&&!BUILTIN.includes(v.sign))return;(bySign[v.sign]??=[]).push(v)});
+    for(const [s,arr] of Object.entries(bySign))if(!BUILTIN.includes(s)&&arr.reduce((a,v)=>a+v.n,0)<20)delete bySign[s];
+    const labels=[...base.labels,...Object.keys(bySign).filter(s=>!base.labels.includes(s)).sort()];
+    const TR=[],TRy=[],TE=[],TEy=[],heldOut=[];
+    for(let i=0;i<base.n;i++){const r=BX.subarray(i*128,(i+1)*128),y=labels.indexOf(base.labels[by[i]]);(bt[i]?TE:TR).push(r);(bt[i]?TEy:TRy).push(y)}
+    for(const [s,arr] of Object.entries(bySign)){const y=labels.indexOf(s),people=[...new Set(arr.map(v=>v.by))];const testP=people.length>=2?people[people.length-1]:null;if(testP)heldOut.push(s);
+      arr.forEach(v=>{const rows=chunks(fb64(v.data));rows.forEach((r,k)=>{const toTest=testP?v.by===testP:(k%5===0);(toTest?TE:TR).push(r);(toTest?TEy:TRy).push(y)})})}
+    if(Object.keys(custom).some(s=>!bySign[s]))out.textContent=t('trNeed');
+    // validation split from training rows
+    const idx=TR.map((_,i)=>i).sort(()=>Math.random()-.5),nv=Math.round(idx.length*.12),VA=idx.slice(0,nv),TI=idx.slice(nv);
+    const C=labels.length,sz=[128,128,64,C];
+    const P=[],M=[],V=[];for(let l=0;l<3;l++){const n=sz[l],m=sz[l+1],W=new Float32Array(n*m),s=Math.sqrt(2/n);for(let i=0;i<W.length;i++)W[i]=(Math.random()*2-1)*s*1.7;P.push(W,new Float32Array(m))}
+    P.forEach(p=>{M.push(new Float32Array(p.length));V.push(new Float32Array(p.length))});
+    const fwd=(x,keep)=>{let h=x;const acts=[x];for(let l=0;l<3;l++){const W=P[2*l],b=P[2*l+1],n=sz[l],m=sz[l+1],o=new Float32Array(m);o.set(b);for(let i=0;i<n;i++){const v=h[i];if(v!==0){const off=i*m;for(let j=0;j<m;j++)o[j]+=v*W[off+j]}}if(l<2)for(let j=0;j<m;j++)if(o[j]<0)o[j]=0;h=o;acts.push(o)}
+      let mx=-1e9;for(const v of h)if(v>mx)mx=v;let s=0;const p=new Float32Array(C);for(let j=0;j<C;j++){p[j]=Math.exp(h[j]-mx);s+=p[j]}for(let j=0;j<C;j++)p[j]/=s;return keep?{acts,p}:p};
+    const acc=(rows,ys)=>{let ok=0;rows.forEach((r,i)=>{const p=fwd(r);let a=0;for(let j=1;j<C;j++)if(p[j]>p[a])a=j;if(a===ys[i])ok++});return rows.length?ok/rows.length:0};
+    const lr=.002,b1=.9,b2=.999,B=64,EP=40;let step=0,best=-1,bestP=null,wait=0;
+    const G=P.map(p=>new Float32Array(p.length));
+    for(let ep=0;ep<EP;ep++){
+      TI.sort(()=>Math.random()-.5);
+      for(let s0=0;s0<TI.length;s0+=B){
+        G.forEach(g=>g.fill(0));const bs=Math.min(B,TI.length-s0);
+        for(let bi=0;bi<bs;bi++){const r=TR[TI[s0+bi]],y=TRy[TI[s0+bi]];const x=new Float32Array(128);for(let i=0;i<128;i++)x[i]=r[i]!==0?r[i]+(Math.random()+Math.random()+Math.random()-1.5)*.04:0;
+          const {acts,p}=fwd(x,true);let d=Float32Array.from(p);d[y]-=1;
+          for(let l=2;l>=0;l--){const n=sz[l],m=sz[l+1],a=acts[l],W=P[2*l],gW=G[2*l],gb=G[2*l+1];for(let j=0;j<m;j++)gb[j]+=d[j];const nd=new Float32Array(n);
+            for(let i=0;i<n;i++){const ai=a[i],off=i*m;let sdot=0;for(let j=0;j<m;j++){if(ai!==0)gW[off+j]+=ai*d[j];sdot+=W[off+j]*d[j]}nd[i]=sdot}
+            if(l>0){const pa=acts[l];for(let i=0;i<n;i++)if(pa[i]<=0)nd[i]=0}d=nd}}
+        step++;const c1=1-b1**step,c2=1-b2**step;
+        for(let k=0;k<P.length;k++){const p=P[k],g=G[k],m=M[k],v=V[k];for(let i=0;i<p.length;i++){const gi=g[i]/bs+(k%2===0?1e-4*p[i]:0);m[i]=b1*m[i]+(1-b1)*gi;v[i]=b2*v[i]+(1-b2)*gi*gi;p[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}}
+        if((s0/B)%8===0)await new Promise(r=>setTimeout(r,0));
+      }
+      const va=acc(VA.map(i=>TR[i]),VA.map(i=>TRy[i]));
+      if(va>best+1e-4){best=va;bestP=P.map(p=>p.slice());wait=0}else if(++wait>=6)break;
+      bar.style.width=((ep+1)/EP*100)+'%';out.textContent=tf('trEpoch',{e:ep+1,n:EP})+` val ${(va*100).toFixed(1)}%`;
+    }
+    bestP.forEach((p,k)=>P[k].set(p));bar.style.width='100%';
+    // test report
+    const conf={};let ok=0;TE.forEach((r,i)=>{const p=fwd(r);let a=0;for(let j=1;j<C;j++)if(p[j]>p[a])a=j;if(a===TEy[i])ok++;else{const k=labels[TEy[i]]+'→'+labels[a];conf[k]=(conf[k]||0)+1}});
+    const testAcc=TE.length?ok/TE.length:0;
+    const model={labels,sizes:sz,W:[0,1,2].map(l=>b64f(P[2*l])),B:[0,1,2].map(l=>b64f(P[2*l+1])),acc:testAcc,nTrain:TI.length,nTest:TE.length,heldOut,by:uid,at:Date.now()};
+    const mid='m'+Date.now();model.id=mid;await db.doc('models/'+mid).set(model);await db.doc('config/live').set({model:mid,by:uid,at:Date.now()});
+    for(const s of Object.keys(bySign))if(custom[s]){const rows=[];bySign[s].forEach(v=>rows.push(...chunks(fb64(v.data))));const kf=medoidKF(rows);if(kf)await db.doc('signs/'+s).update({kf})}
+    const nm=k=>{const s=SIGNS.find(x=>x.id===k)||custom[k];return s?.w?(s.w[LI()]||s.w[0]):k};
+    const worst=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k.split('→').map(nm).join(' → ')+' ('+n+')');
+    out.innerHTML='';const p1=document.createElement('p');p1.style.fontWeight='800';p1.style.color='var(--ok)';p1.textContent=tf('trDone',{a:(testAcc*100).toFixed(1)+'%'});out.append(p1);
+    if(heldOut.length){const p2=document.createElement('p');p2.textContent=tf('trTestOn',{s:heldOut.map(nm).join(', ')});out.append(p2)}
+    if(worst.length){const p3=document.createElement('p');p3.textContent=t('trWeak')+' '+worst.join(' · ');out.append(p3)}
+  }catch(e){console.error(e);out.textContent=String(e.message||e)}
+  btn.disabled=false;renderStudioRows();
+}
+
+// ---------- admin ----------
+let detailId=null;
+async function renderAdmin(){
+  const gate=$('adminGate'),body=$('adminBody');
+  if(!isAdminMode()||!db){gate.innerHTML=`<div class="note">${esc(t(uid?'gateAdmin':'signedOut'))}</div>`;body.hidden=true;return}
+  gate.innerHTML='';body.hidden=false;
+  const [ms,rs,ps,mods,meta,acs]=await Promise.all([db.collection('members').get(),db.collection('roles').get(),db.collection('progress').get(),db.collection('models').get(),loadSamplesMeta(),db.collection('accounts').get()].map(p=>p.catch(()=>null)));
+  const accts={};acs?.docs.forEach(d=>{const v=d.data();accts[v.id||d.id]=v});
+  members={};ms?.docs.forEach(d=>{const v=d.data();members[v.id||d.id]=v});roles={};rs?.docs.forEach(d=>{const v=d.data();roles[v.id||d.id]=v.role});progressAll={};ps?.docs.forEach(d=>{const v=d.data();progressAll[v.id||d.id]=v});
+  const ids=[...new Set([...Object.keys(members),...Object.keys(progressAll),...Object.keys(accts)])];
+  let names={};try{names=await user.profiles(ids)}catch(e){}
+  const N=SIGNS.filter(s=>!s.custom||s.published).length,wk=Date.now()-7*864e5;
+  $('kpi').innerHTML=[[ids.length,'kMembers'],[ids.filter(i=>(members[i]?.last||0)>wk).length,'kActive'],[N,'kSigns'],[Object.values(meta||{}).reduce((a,m)=>a+m.n,0),'kSamples']].map(([v,k])=>`<div><b>${v}</b><span>${esc(t(k))}</span></div>`).join('');
+  const rows=ids.sort((a,b)=>(members[b]?.last||0)-(members[a]?.last||0)).map(i=>{const p=progressAll[i]||{},r=i===uid?'admin':roles[i]||'learner',np=Object.values(p.prog||{}).filter(x=>x.passed).length;
+    return `<tr><td><b data-nm="${esc(i)}"></b></td><td><span class="pill ${r!=='learner'?'on':''}">${esc(t(r==='admin'?'rAdmin':r==='teacher'?'rTeacher':'rLearner'))}</span></td><td>${esc(when(members[i]?.last||p.updated))}</td><td>${np}/${N}</td><td>${p.quizBest??'–'}</td><td>${(p.days||[]).length}</td><td><button class="chip" data-view="${esc(i)}">${esc(t('view'))}</button>${i!==uid?` <button class="chip" data-role="${esc(i)}">${esc(t(r==='teacher'?'makeLearner':'makeTeacher'))}</button>`:''}${accts[i]?` <button class="chip" data-pwreset="${esc(i)}">${esc(t('resetPw'))}</button>`:''}</td></tr>`});
+  $('memberRows').innerHTML=rows.join('')||`<tr><td colspan="7">${esc(t('noData'))}</td></tr>`;
+  $('memberRows').querySelectorAll('[data-nm]').forEach(e=>{const a=accts[e.dataset.nm];e.textContent=a?`${a.name} (@${a.username})`:names[e.dataset.nm]?.name||t('someone')});
+  const live=liveModel?.id;
+  const ml=(mods?.docs||[]).map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);
+  const mids=[...new Set(ml.map(m=>m.by))];let mn={};try{mn=await user.profiles(mids)}catch(e){}
+  $('modelRows').innerHTML=`<tr><td>–</td><td>SignLent</td><td>10</td><td>97.9%</td><td>${!live?`<span class="pill on">${esc(t('live'))}</span>`:`<button class="chip" data-live="">${esc(t('useThis'))}</button>`}</td></tr>`+ml.map(m=>`<tr><td>${esc(when(m.at))}</td><td data-mb="${esc(m.by)}"></td><td>${m.labels.length}</td><td>${(m.acc*100).toFixed(1)}%</td><td>${m.id===live?`<span class="pill on">${esc(t('live'))}</span>`:`<button class="chip" data-live="${esc(m.id)}">${esc(t('useThis'))}</button> <button class="chip" data-mdel="${esc(m.id)}">${esc(t('del'))}</button>`}</td></tr>`).join('');
+  $('modelRows').querySelectorAll('[data-mb]').forEach(e=>e.textContent=mn[e.dataset.mb]?.name||t('someone'));
+  if(detailId)showLearner(detailId,names);
+}
+function showLearner(id,names){
+  detailId=id;const p=progressAll[id]||{},box=$('learnerDetail');box.hidden=false;
+  const ev=[];for(const [k,v] of Object.entries(p.prog||{})){const s=SIGNS.find(x=>x.id===k);const nm=s?word(s):k;if(v.first)ev.push([v.first,t('evSeen')+': '+nm]);if(v.tries)ev.push([v.first||0,t('evTry')+': '+nm+' ×'+v.tries]);if(v.passedAt)ev.push([v.passedAt,t('evPass')+': '+nm])}
+  (p.quizHist||[]).forEach(q=>ev.push([q.at,t('evQuiz')+': '+q.score+'/5']));
+  ev.sort((a,b)=>b[0]-a[0]);
+  box.innerHTML=`<button class="x" id="ldClose" aria-label="${esc(t('close'))}">${ic('x')}</button><h3 class="nm"></h3><div class="small">${esc(t('thDays'))}: ${(p.days||[]).length} · ${esc(t('thPassed'))}: ${Object.values(p.prog||{}).filter(x=>x.passed).length}</div><ul class="timeline">${ev.slice(0,40).map(([at,txt])=>`<li><time>${esc(when(at))}</time><span>${esc(txt)}</span></li>`).join('')||`<li>${esc(t('noData'))}</li>`}</ul>`;
+  box.querySelector('.nm').textContent=names?.[id]?.name||t('someone');
+  $('ldClose').onclick=()=>{box.hidden=true;detailId=null};
+}
+let delArm=null;
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#switchRole')){gateDone=false;renderGate();return}
+  if(e.target.closest('#logoutBtn,#logoutBtn2')){
+    if(stream)stopCam();if(rStream)rStop();hideSheets();
+    if(canSave){clearTimeout(pushT);try{await db.doc('progress/'+uid).set({id:uid,prog:st.prog,days:st.days,quizBest:st.quizBest,quizHist:st.quizHist||[],weeks:st.weeks,updated:Date.now()})}catch(err){}
+      const keep={lang:st.lang,fs:st.fs,contrast:st.contrast,left:st.left,vibe:st.vibe,still:st.still};st={...keep,prog:{},days:[],quizBest:null,quizHist:[],weeks:{}};try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}}
+    st.mode=undefined;loggedOut=true;authed=false;setSess(false);gateDone=false;location.hash='#home';renderGate();
+    return}
+  const b=e.target.closest('[data-pub],[data-edit],[data-del],[data-view],[data-role],[data-live],[data-mdel],[data-pwreset],#newSignBtn,#trainBtn,#rCam,#rRec,#quickAdd');if(!b||!db)return;
+  if(b.dataset.pwreset){const id=b.dataset.pwreset;if(delArm!==id+'pw'){delArm=id+'pw';b.textContent=t('delAsk');return}delArm=null;await db.doc('accounts/'+id).delete();renderAdmin();return}
+  if(b.id==='quickAdd'){const w=$('quickWord').value.trim();if(!w)return;
+    const exists=[...SIGNS,...Object.values(custom)].find(s=>Array.isArray(s.w)&&s.w.some(x=>String(x).toLowerCase()===w.toLowerCase()));
+    if(exists){$('recSign').value=exists.id;$('rTxt').textContent=t('recExists');recCount();return}
+    const sid=(w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'sign')+'_'+Date.now().toString(36);
+    try{await db.doc('signs/'+sid).set({id:sid,w:[w,w,w],cat:'daily',loc:'front',s:[[],[],[]],by:uid,at:Date.now(),published:true});custom[sid]={id:sid,w:[w,w,w],cat:'daily',loc:'front',s:[[],[],[]],published:true};await renderStudio();$('recSign').value=sid;$('quickWord').value='';$('rTxt').textContent=tf('recAdded',{w})}catch(err){$('rTxt').textContent=String(err.message||err)}
+    return}
+  if(b.id==='newSignBtn')openSignForm(null);
+  else if(b.id==='trainBtn')train();
+  else if(b.id==='rCam')rStream?rStop():rStart();
+  else if(b.id==='rRec'){if(rTarget===0){rTarget=50;$('rBar').style.width='0%'}}
+  else if(b.dataset.edit)openSignForm(b.dataset.edit);
+  else if(b.dataset.pub){const c=custom[b.dataset.pub];await db.doc('signs/'+c.id).update({published:!c.published})}
+  else if(b.dataset.del){if(delArm!==b.dataset.del){delArm=b.dataset.del;b.textContent=t('delAsk');return}delArm=null;const id=b.dataset.del;const q=await db.collection('samples').where('sign','==',id).get();for(const d of q.docs)await db.doc('samples/'+(d.data()._id||d.id)).delete();await db.doc('signs/'+id).delete();renderStudio()}
+  else if(b.dataset.view){let names={};try{names=await user.profiles([b.dataset.view])}catch(err){}showLearner(b.dataset.view,names)}
+  else if(b.dataset.role){const id=b.dataset.role,r=roles[id]==='teacher'?'learner':'teacher';await db.doc('roles/'+id).set({id,role:r,at:Date.now()});renderAdmin()}
+  else if('live' in b.dataset){if(b.dataset.live)await db.doc('config/live').set({model:b.dataset.live,by:uid,at:Date.now()});else await db.doc('config/live').delete();setTimeout(renderAdmin,600)}
+  else if(b.dataset.mdel){if(delArm!==b.dataset.mdel){delArm=b.dataset.mdel;b.textContent=t('delAsk');return}delArm=null;await db.doc('models/'+b.dataset.mdel).delete();renderAdmin()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='recSign'){rBuf=[];recCount()}});
+
+// ---------- routing ----------
+const VIEWS=['home','learn','practice','quiz','groups','about','studio','admin'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);
+  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v!=='practice'&&stream)stopCam();
+  if(v!=='studio'&&rStream)rStop();
+  hideSheets();
+  ({home:renderHome,learn:renderLearn,practice:renderPractice,quiz:renderQuiz,groups:renderGroups,about:renderAbout,studio:renderStudio,admin:renderAdmin})[v]();
+  window.scrollTo(0,0);
+}
+function renderAll(){applySettings();heroAv=null;coach=null;route()}
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  if(e.target.classList?.contains('sheet')){hideSheets();return}
+  const el=e.target.closest('[data-sign],[data-open],[data-f],[data-pick],[data-opt],[data-close],[data-fs],[data-lang],#qNext,#qAgain,#nextBtn');
+  if(!el)return;
+  if(el.dataset.sign){target=el.dataset.sign;held=0;hist=[];if(location.hash==='#practice'){e.preventDefault();route()}}
+  else if(el.dataset.open)openDetail(el.dataset.open);
+  else if(el.dataset.f){filter=el.dataset.f;renderLearn()}
+  else if(el.dataset.pick)pick(el.dataset.pick);
+  else if(el.id==='nextBtn'){const i=SIGNS.findIndex(s=>s.id===target);pick(SIGNS[(i+1)%SIGNS.length].id)}
+  else if(el.dataset.opt){const q=quiz.qs[quiz.i];if(!q.pick){q.pick=el.dataset.opt;renderQuiz();$('qNext')?.focus()}}
+  else if(el.id==='qNext'){quiz.i++;renderQuiz()}
+  else if(el.id==='qAgain'){newQuiz();renderQuiz()}
+  else if(el.dataset.fs){st.fs=+el.dataset.fs;save();applySettings()}
+  else if(el.dataset.lang){st.lang=el.dataset.lang;save();renderAll();if(!gateDone)renderGate()}
+  else if(el.hasAttribute('data-close'))hideSheets();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSheets()});
+$('setBtn').onclick=()=>{$('resetMsg').textContent='';showSheet('settings')};
+$('optContrast').onchange=e=>{st.contrast=e.target.checked;save();applySettings()};
+$('optLeft').onchange=e=>{st.left=e.target.checked;save();applySettings()};
+$('optVibe').onchange=e=>{st.vibe=e.target.checked;save()};
+$('optStill').onchange=e=>{st.still=e.target.checked;save();avatars.forEach(a=>a.frame(performance.now()));kick()};
+let resetArm=false;
+$('resetBtn').onclick=()=>{if(!resetArm){resetArm=true;$('resetMsg').textContent=t('resetAsk');setTimeout(()=>resetArm=false,4000);return}st.prog={};st.days=[];st.quizBest=null;st.weeks={};save();resetArm=false;$('resetMsg').textContent=t('resetDone')};
+document.addEventListener('change',e=>{const k=e.target.dataset?.wk;if(k){st.weeks[k]=e.target.checked;if(e.target.checked)markDay();save();renderGroups();$('wk-'+k)?.focus()}});
+$('camBtn').onclick=()=>stream?stopCam():startCam();
+$('file').onchange=e=>{const f=e.target.files?.[0];if(f)checkPhoto(f).catch(console.error);e.target.value=''};
+$('flip').onchange=()=>{hist=[];if(held<9999)held=0};
+addEventListener('hashchange',route);
+addEventListener('scroll',kick,{passive:true});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({quiz,target}));
+const start=d=>{if(d?.quiz)quiz=d.quiz;if(d?.target)target=d.target;renderAll()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+renderGate();initAccount();
+setTimeout(()=>{if(!acctReady){acctReady=true;renderGate()}},12000);
+renderAcct();
+window.__sl={feats,predict,loadAI,get lm(){return lm},get NET(){return NET},Isya};
+}
+</script>
+</body>
+</html>
