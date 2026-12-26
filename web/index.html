@@ -511,35 +511,63 @@ function place(pts,anchor,ref,scale,rot=0){
 }
 const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
 const avatars=new Set();
+// smooth closed curve through points (Catmull-Rom as cubic Beziers)
+function closedCurve(P){const n=P.length;let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d+'Z'}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],nrm=a=>{const l=Math.hypot(a[0],a[1])||1;return [a[0]/l,a[1]/l]},perp=a=>[-a[1],a[0]];
+// a tapered finger: outline along the joints, rounded tip
+function fingerShape(pts,ws){
+  const n=pts.length,L=[],R=[];
+  for(let i=0;i<n;i++){const d=nrm(i===0?sub(pts[1],pts[0]):i===n-1?sub(pts[n-1],pts[n-2]):add(nrm(sub(pts[i+1],pts[i])),nrm(sub(pts[i],pts[i-1])))),q=perp(d);L.push(add(pts[i],mul(q,ws[i])));R.push(sub(pts[i],mul(q,ws[i])))}
+  const tipDir=nrm(sub(pts[n-1],pts[n-2])),tip=add(pts[n-1],mul(tipDir,ws[n-1]*.9));
+  const ring=[...L,tip,...R.reverse()];
+  return closedCurve(ring);
+}
+// fingers: [chain, half-widths at each joint]
+const FDEF=[[[1,2,3,4],[9,8,6.8,5.8]],[[5,6,7,8],[6.4,5.8,5.1,4.6]],[[9,10,11,12],[6.6,6,5.3,4.8]],[[13,14,15,16],[6.2,5.6,5,4.5]],[[17,18,19,20],[5.4,4.8,4.3,3.9]]];
+const SKIN_L='#ffe9dc',SKIN_D='#f4c6ad',SKIN_LINE='#9a5f48';
 class Isya{
   constructor(box,{sign='wave',anim=true,mood='normal'}={}){
     this.anim=anim;this.mood=mood;this.t0=performance.now()+Math.random()*400;
+    const n=Isya.n=(Isya.n||0)+1,id=this.gid='i'+n;
     const svg=this.svg=el('svg',{viewBox:'-20 0 280 260',class:'av',role:'img'});
-    svg.innerHTML=`<defs><linearGradient id="hg${Isya.n=(Isya.n||0)+1}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HAIR1}"/><stop offset="1" stop-color="${HAIR2}"/></linearGradient></defs><path d="M30 262C30 204 68 180 120 180S210 204 210 262Z" fill="#008080" stroke="${LINE}" stroke-width="3"/><path d="M84 186c10 14 24 20 36 20s26-6 36-20" fill="none" stroke="#5fd3c4" stroke-width="7" stroke-linecap="round"/><path d="M104 200v26M136 200v26" stroke="#e9fffb" stroke-width="3.5" stroke-linecap="round"/><circle cx="104" cy="229" r="3.5" fill="#e9fffb"/><circle cx="136" cy="229" r="3.5" fill="#e9fffb"/><rect x="109" y="148" width="22" height="38" rx="10" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/>`;this.gid='hg'+Isya.n;
+    svg.innerHTML=`<defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HAIR1}"/><stop offset="1" stop-color="${HAIR2}"/></linearGradient><radialGradient id="${id}f" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${SKIN_L}"/><stop offset="1" stop-color="${SKIN_D}"/></radialGradient><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SKIN_L}"/><stop offset="1" stop-color="${SKIN_D}"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d9a94"/><stop offset="1" stop-color="#006d6d"/></linearGradient></defs>
+<path d="M28 262C28 206 66 182 120 182S212 206 212 262Z" fill="url(#${id}b)" stroke="${LINE}" stroke-width="2.5"/>
+<path d="M60 262c4-30 14-46 26-54M180 262c-4-30-14-46-26-54" fill="none" stroke="#006060" stroke-width="2" opacity=".5"/>
+<path d="M82 188c10 16 24 22 38 22s28-6 38-22" fill="none" stroke="#56cfc0" stroke-width="7" stroke-linecap="round"/>
+<path d="M105 204v24M135 204v24" stroke="#f2fffd" stroke-width="3" stroke-linecap="round"/><circle cx="105" cy="230" r="3.2" fill="#f2fffd"/><circle cx="135" cy="230" r="3.2" fill="#f2fffd"/>
+<path d="M109 146h22v34c0 6-5 10-11 10s-11-4-11-10z" fill="url(#${id}s)" stroke="${SKIN_LINE}" stroke-width="2.2"/><path d="M110 160q10 6 20 0" fill="none" stroke="${SKIN_LINE}" stroke-width="1.6" opacity=".35"/>`;
     const head=this.head=el('g');
-    head.innerHTML=`<path d="M60 104C50 50 90 26 124 28c40 2 66 30 58 80l-8 10H66z" fill="url(#${this.gid})" stroke="${LINE}" stroke-width="3"/><ellipse cx="62" cy="108" rx="9" ry="12" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><ellipse cx="178" cy="108" rx="9" ry="12" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><ellipse cx="120" cy="104" rx="57" ry="55" fill="${SKIN}" stroke="${LINE}" stroke-width="3"/><path d="M63 98C60 60 88 40 120 40s60 20 57 58c-8-14-20-22-30-26-4 10-14 16-26 16 6-6 8-12 7-18-12 12-30 20-48 20-8 2-14 4-17 8z" fill="url(#${this.gid})" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/><path d="M92 52c10-8 24-11 36-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/><g class="face"><ellipse cx="88" cy="124" rx="10" ry="6" fill="#ff8fa0" opacity=".42"/><ellipse cx="152" cy="124" rx="10" ry="6" fill="#ff8fa0" opacity=".42"/><g class="brows" stroke="${LINE}" stroke-width="3" stroke-linecap="round" fill="none"><path d="M88 87q10-6 20-1"/><path d="M132 86q10-5 20 1"/></g><g class="eyes"></g><path d="M118 116q2 2 4 0" fill="none" stroke="#d99a86" stroke-width="2.5" stroke-linecap="round"/><g class="mouth"></g></g>`;
+    head.innerHTML=`<path d="M58 106C46 50 88 22 124 24c42 3 68 32 60 84l-6 12H64z" fill="url(#${id}h)" stroke="${LINE}" stroke-width="2.5"/>
+<ellipse cx="63" cy="108" rx="8.5" ry="11.5" fill="url(#${id}s)" stroke="${SKIN_LINE}" stroke-width="2.2"/><path d="M62 103q4 4 1 9" fill="none" stroke="${SKIN_LINE}" stroke-width="1.6" opacity=".5"/>
+<ellipse cx="177" cy="108" rx="8.5" ry="11.5" fill="url(#${id}s)" stroke="${SKIN_LINE}" stroke-width="2.2"/><path d="M178 103q-4 4-1 9" fill="none" stroke="${SKIN_LINE}" stroke-width="1.6" opacity=".5"/>
+<path d="M64 98c0-34 24-56 56-56s56 22 56 56c0 34-22 60-56 60s-56-26-56-60z" fill="url(#${id}f)" stroke="${SKIN_LINE}" stroke-width="2.2"/>
+<path d="M62 96C60 58 88 36 120 36s62 20 58 60c-7-13-18-21-28-25-5 9-14 15-25 15 5-5 7-11 6-17-11 11-28 19-45 19-9 1-16 3-24 8z" fill="url(#${id}h)" stroke="${LINE}" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M90 50c10-8 25-11 38-8M150 74c6 4 12 10 16 18M104 70c-8 6-18 10-28 12" fill="none" stroke="#bff5ee" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+<g class="face"><ellipse cx="86" cy="126" rx="10" ry="6" fill="#ff8fa0" opacity=".38"/><ellipse cx="154" cy="126" rx="10" ry="6" fill="#ff8fa0" opacity=".38"/><g class="brows" stroke="#3b4a4a" stroke-width="2.8" stroke-linecap="round" fill="none"><path d="M87 88q10-6 21-1"/><path d="M132 87q11-5 21 1"/></g><g class="eyes"></g><path d="M118 116q2 2.5 4 0" fill="none" stroke="#c98670" stroke-width="2.2" stroke-linecap="round"/><g class="mouth"></g></g>`;
     svg.append(head);
     this.hands=el('g',{class:'hands'});svg.append(this.hands);
     box.replaceChildren(svg);
     this.setSign(sign);this.setMood(mood);avatars.add(this);this.frame(performance.now());kick();
   }
   setSign(sign){
-    this.sign=KF[sign]||sign==='wave'?sign:'wave';const kf=sign==='wave'?{R:KF.demam.R}:KF[sign];
+    this.sign=KF[sign]||sign==='wave'?sign:'wave';const kf=sign==='wave'?{R:KF.demam.R}:KF[sign];const id=this.gid;
     this.hands.replaceChildren();this.H=Object.keys(kf).map(side=>{
-      const g=el('g'),palm=el('polygon',{fill:HAND,stroke:LINE,'stroke-width':2.5,'stroke-linejoin':'round'});
-      const TAPER=[1,.86,.74];
-      const f=FING.map((_,i)=>TAPER.map(k=>[el('line',{stroke:LINE,'stroke-width':FW[i]*k+3,'stroke-linecap':'round'}),el('line',{stroke:HAND,'stroke-width':FW[i]*k,'stroke-linecap':'round'})]));
-      const fg=f.map(segs=>{const gg=el('g');segs.forEach(([a])=>gg.append(a));segs.forEach(([,b])=>gg.append(b));return gg});
-      g.append(palm,...fg);this.hands.append(g);return {side,pts:kf[side],palm,f,fg};
+      const g=el('g');
+      const sleeve=el('path',{fill:'url(#'+id+'b)',stroke:LINE,'stroke-width':2.2,'stroke-linejoin':'round'});
+      const wrist=el('path',{fill:'url(#'+id+'s)',stroke:SKIN_LINE,'stroke-width':1.8});
+      const palm=el('path',{fill:'url(#'+id+'s)',stroke:SKIN_LINE,'stroke-width':1.8,'stroke-linejoin':'round'});
+      const lines=el('path',{fill:'none',stroke:SKIN_LINE,'stroke-width':1.1,opacity:.35,'stroke-linecap':'round'});
+      const fingers=FDEF.map(()=>{const fg=el('g'),body=el('path',{fill:'url(#'+id+'s)',stroke:SKIN_LINE,'stroke-width':1.8,'stroke-linejoin':'round'}),crease=el('path',{fill:'none',stroke:SKIN_LINE,'stroke-width':1.1,opacity:.45,'stroke-linecap':'round'}),nail=el('ellipse',{fill:'#ffd9d2',stroke:SKIN_LINE,'stroke-width':.9,opacity:.85});fg.append(body,crease,nail);return {fg,body,crease,nail}});
+      g.append(sleeve,wrist,palm,lines,...fingers.map(f=>f.fg));this.hands.append(g);return {side,pts:kf[side],sleeve,wrist,palm,lines,fingers,g};
     });
     this.svg.setAttribute('aria-label',sign);this.tS=performance.now();kick();
   }
   setMood(m){
     this.mood=m;const e=this.head.querySelector('.eyes'),mo=this.head.querySelector('.mouth');
     const dx=m==='think'?3:0,dy=m==='think'?-3:m==='sad'?2:0,lid=m==='happy';
-    const eye=(cx)=>`<g class="eye" data-cy="104"><ellipse cx="${cx}" cy="104" rx="10" ry="12" fill="#fff" stroke="${LINE}" stroke-width="2.5"/><circle cx="${cx+dx}" cy="${106+dy}" r="7.5" fill="#0b6e72"/><circle cx="${cx+dx}" cy="${106+dy}" r="3.6" fill="#062e31"/><circle cx="${cx+dx-2.6}" cy="${102.5+dy}" r="2.6" fill="#fff"/><circle cx="${cx+dx+2.8}" cy="${109+dy}" r="1.2" fill="#fff"/><path d="M${cx-11} 101q11-11 22 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>${lid?`<path d="M${cx-10} 113q10 4 20 0" fill="none" stroke="${LINE}" stroke-width="2.5" stroke-linecap="round"/>`:''}</g>`;
+    const eye=cx=>`<g class="eye"><ellipse cx="${cx}" cy="104" rx="10" ry="12" fill="#fff" stroke="#3b4a4a" stroke-width="2"/><circle cx="${cx+dx}" cy="${106+dy}" r="7.6" fill="#0d7377"/><circle cx="${cx+dx}" cy="${107+dy}" r="5.2" fill="#0a5458"/><circle cx="${cx+dx}" cy="${106+dy}" r="3.2" fill="#062e31"/><circle cx="${cx+dx-2.8}" cy="${102.6+dy}" r="2.6" fill="#fff"/><circle cx="${cx+dx+2.9}" cy="${109.2+dy}" r="1.2" fill="#fff"/><path d="M${cx-11.5} 102q11.5-12 23 0" fill="none" stroke="#2e3b3b" stroke-width="3.4" stroke-linecap="round"/><path d="M${cx+9} 97.5l3.5-2.5M${cx-9} 97.5l-3.5-2.5" stroke="#2e3b3b" stroke-width="2" stroke-linecap="round"/>${lid?`<path d="M${cx-10} 113q10 4 20 0" fill="none" stroke="#3b4a4a" stroke-width="2" stroke-linecap="round"/>`:''}</g>`;
     e.innerHTML=eye(99)+eye(141);
-    mo.innerHTML=m==='happy'?`<path d="M106 126q14 18 28 0z" fill="#8a2b3b" stroke="${LINE}" stroke-width="2.5" stroke-linejoin="round"/><path d="M113 133q7 4 14 0" fill="#ff8fa0"/>`:m==='think'?`<ellipse cx="120" cy="130" rx="5" ry="6" fill="#8a2b3b" stroke="${LINE}" stroke-width="2"/>`:m==='sad'?`<path d="M108 134q12-9 24 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>`:`<path d="M108 126q12 10 24 0" fill="none" stroke="${LINE}" stroke-width="3.5" stroke-linecap="round"/>`;
+    mo.innerHTML=m==='happy'?`<path d="M107 125q13 17 26 0z" fill="#8a2b3b" stroke="#5a2a2a" stroke-width="2" stroke-linejoin="round"/><path d="M113 132q7 4 14 0" fill="#ff8fa0"/><path d="M109 125.5h22" stroke="#fff" stroke-width="2.4" opacity=".9"/>`:m==='think'?`<ellipse cx="120" cy="130" rx="4.6" ry="5.6" fill="#8a2b3b" stroke="#5a2a2a" stroke-width="1.8"/>`:m==='sad'?`<path d="M109 134q11-8 22 0" fill="none" stroke="#5a2a2a" stroke-width="3" stroke-linecap="round"/>`:`<path d="M109 126q11 9 22 0" fill="none" stroke="#5a2a2a" stroke-width="3" stroke-linecap="round"/>`;
     this.head.querySelector('.brows').setAttribute('transform',m==='think'?'translate(0,-4)':m==='sad'?'translate(0,2)':'');
   }
   frame(now){
@@ -548,13 +576,35 @@ class Isya{
     let k=1;if(sp.hold)k=still?1:ease(Math.min(1,(now-this.tS)/380));else if(!still&&this.sign!=='wave')k=T<.3?0:T<1.2?ease((T-.3)/.9):T<3?1:T<3.5?1-ease((T-3)/.5):0;
     const rot=this.sign==='wave'?(still?.15:Math.sin(now/260)*.32):0;
     for(const h of this.H){
-      const key=place(h.pts,sp.at[h.side]||Object.values(sp.at)[0],sp.ref,sp.size||(this.sign==='waktu'?78:this.sign==='saya'?80:88),sp.rot?sp.rot[h.side]:rot);
+      const size=sp.size||(this.sign==='waktu'?78:this.sign==='saya'?80:88),sc=size/88;
+      const key=place(h.pts,sp.at[h.side]||Object.values(sp.at)[0],sp.ref,size,sp.rot?sp.rot[h.side]:rot);
       const restAt=h.side==='L'&&this.H.length>1?[78,250]:h.side==='L'?[96,250]:this.H.length>1?[164,250]:[96,250];
       const rest=place(KF.demam.R,restAt,'palm',44,0);
       const P=key.map((p,i)=>[rest[i][0]+(p[0]-rest[i][0])*k,rest[i][1]+(p[1]-rest[i][1])*k,p[2]]);
-      h.palm.setAttribute('points',PALM.map(i=>P[i][0].toFixed(1)+','+P[i][1].toFixed(1)).join(' '));
-      const order=FING.map((ch,i)=>[ch.reduce((a,j)=>a+P[j][2],0)/4,i]).sort((a,b)=>b[0]-a[0]);
-      order.forEach(([,i])=>{const ch=FING[i];for(let k=0;k<3;k++){const a=P[ch[k]],b=P[ch[k+1]];for(const ln of h.f[i][k]){ln.setAttribute('x1',a[0].toFixed(1));ln.setAttribute('y1',a[1].toFixed(1));ln.setAttribute('x2',b[0].toFixed(1));ln.setAttribute('y2',b[1].toFixed(1))}}h.fg[i].parentNode.append(h.fg[i])});
+      const Q=P.map(p=>[p[0],p[1]]),hs=Math.max(.55,Math.hypot(Q[9][0]-Q[0][0],Q[9][1]-Q[0][1])/(size*.45))*sc;
+      // forearm and sleeve, pointing away from the fingers
+      const elbow=[Q[0][0]<120?34:206,262],away=nrm(add(mul(nrm(sub(Q[0],Q[9])),.35),mul(nrm(sub(elbow,Q[0])),.65))),side=perp(away),ww=8.6*hs;
+      const w0=add(Q[0],mul(away,-2)),w1=add(Q[0],mul(away,16*hs)),e1=add(Q[0],mul(away,90*hs));
+      h.wrist.setAttribute('d',closedCurve([add(w0,mul(side,ww)),add(w1,mul(side,ww*1.05)),add(w1,mul(side,-ww*1.05)),add(w0,mul(side,-ww))]));
+      h.sleeve.setAttribute('d',`M${add(w1,mul(side,ww*1.45)).map(v=>v.toFixed(1)).join(' ')}L${add(e1,mul(side,ww*1.7)).map(v=>v.toFixed(1)).join(' ')}L${add(e1,mul(side,-ww*1.7)).map(v=>v.toFixed(1)).join(' ')}L${add(w1,mul(side,-ww*1.45)).map(v=>v.toFixed(1)).join(' ')}Z`);
+      // palm: rounded outline through the wrist, thumb base and knuckles, pushed out a little
+      const c=[0,1,5,9,13,17].reduce((a,i)=>add(a,mul(Q[i],1/6)),[0,0]);
+      const out=(p,f)=>add(c,mul(sub(p,c),f));
+      const wristA=add(Q[0],mul(side,ww)),wristB=add(Q[0],mul(side,-ww));
+      const tSide=Math.sign((Q[1][0]-Q[0][0])*side[0]+(Q[1][1]-Q[0][1])*side[1])||1;
+      const ring=tSide>0?[wristA,out(Q[1],1.08),out(Q[2],1.05),out(Q[5],1.12),out(Q[9],1.1),out(Q[13],1.1),out(Q[17],1.14),wristB]:[wristB,out(Q[1],1.08),out(Q[2],1.05),out(Q[5],1.12),out(Q[9],1.1),out(Q[13],1.1),out(Q[17],1.14),wristA];
+      h.palm.setAttribute('d',closedCurve(ring));
+      const m1=add(mul(Q[5],.5),mul(Q[0],.5)),m2=add(mul(Q[17],.55),mul(Q[0],.45)),m3=add(mul(Q[13],.6),mul(Q[1],.4));
+      h.lines.setAttribute('d',`M${out(Q[2],.92).map(v=>v.toFixed(1)).join(' ')}Q${c.map(v=>v.toFixed(1)).join(' ')} ${m2.map(v=>v.toFixed(1)).join(' ')}M${m1.map(v=>v.toFixed(1)).join(' ')}Q${add(c,[0,0]).map(v=>v.toFixed(1)).join(' ')} ${m3.map(v=>v.toFixed(1)).join(' ')}`);
+      // fingers, far ones first
+      const order=FDEF.map(([ch],i)=>[ch.reduce((a,j)=>a+P[j][2],0)/4,i]).sort((a,b)=>b[0]-a[0]);
+      for(const [,i] of order){const [ch,ws]=FDEF[i],pts=ch.map(j=>Q[j]),w=ws.map(v=>v*hs),f=h.fingers[i];
+        f.body.setAttribute('d',fingerShape(pts,w));
+        let cr='';for(const jn of [1,2]){const d=nrm(sub(pts[jn+1],pts[jn-1])),q=perp(d),a=add(pts[jn],mul(q,w[jn]*.55)),b=add(pts[jn],mul(q,-w[jn]*.55));cr+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+        f.crease.setAttribute('d',cr);
+        const d=sub(pts[3],pts[2]),len=Math.hypot(d[0],d[1]),nc=add(pts[2],mul(d,.72)),ang=Math.atan2(d[1],d[0])*180/Math.PI;
+        f.nail.setAttribute('cx',nc[0].toFixed(1));f.nail.setAttribute('cy',nc[1].toFixed(1));f.nail.setAttribute('rx',Math.max(1.5,len*.3).toFixed(1));f.nail.setAttribute('ry',(w[3]*.6).toFixed(1));f.nail.setAttribute('transform',`rotate(${ang.toFixed(1)} ${nc[0].toFixed(1)} ${nc[1].toFixed(1)})`);
+        h.g.append(f.fg)}
     }
     const tilt=(sp.roll||0)*k*(st.left?-1:1),nod=(sp.pitch||0)*k*26;
     this.head.setAttribute('transform',tilt?`rotate(${tilt.toFixed(1)} 120 150)`:'');
@@ -562,6 +612,7 @@ class Isya{
     {const blink=!still&&(now/1000)%4.2<.13;this.head.querySelectorAll('.eye').forEach(e=>e.setAttribute('transform',blink?'translate(0 104) scale(1 .12) translate(0 -104)':''))}
   }
 }
+
 let rafA=0;
 function kick(){if(!rafA)rafA=requestAnimationFrame(tickA)}
 function tickA(now){rafA=0;let any=false;for(const a of avatars){if(!a.svg.isConnected){avatars.delete(a);continue}if((a.anim||(SPEC[a.sign]?.hold&&now-a.tS<500))&&!reduce()&&a.svg.getBoundingClientRect().width){a.frame(now);any=true}}if(any)kick()}
