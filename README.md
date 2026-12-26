@@ -24,7 +24,25 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Outside claude.ai there are no accounts: everyone learns as a guest and progress is kept in the browser. The camera needs `localhost` or HTTPS (GitHub Pages works).
 
-Accounts, teacher recording, in-browser training and the admin dashboard use the claude.ai artifact runtime (`window.claude`: `user`, `db`, `camera`) and only work when the page is hosted as a claude.ai artifact.
+### Accounts and data with Firebase (free Spark plan)
+
+With a `web/firebase-config.js` file, the page uses **Firebase Authentication** (email + password) and **Cloud Firestore** for accounts, learner progress, teacher recordings, trained models and the admin dashboard. Without that file it runs as a guest-only page.
+
+1. Create a project at https://console.firebase.google.com (Google Analytics not needed).
+2. Build → Authentication → Sign-in method → enable **Email/Password**.
+3. Build → Firestore Database → Create database → location `asia-southeast1`, **Production mode**.
+4. Firestore → Rules: paste the contents of [`firestore.rules`](firestore.rules) and Publish.
+5. Project settings → Your apps → add a **Web** app, copy the config into `web/firebase-config.js` (start from `web/firebase-config.example.js`).
+6. Open the site, register your own account, then in Firestore → `users` → your document, change `role` from `learner` to `admin`. From then on you can make teachers from the admin page.
+7. Authentication → Settings → Authorized domains: add your GitHub Pages domain (for example `zeexin2005.github.io`).
+
+Roles: **learner** (learn, practise, quiz, groups), **teacher** (add signs, record samples, train and publish the AI), **admin** (members and roles, learner progress timelines, AI model versions). The rules in `firestore.rules` enforce this on the server.
+
+The same page also runs as a claude.ai artifact, where it uses the artifact's built-in `user` and `db` instead.
+
+### Publish on GitHub Pages
+
+Repository Settings → Pages → Source: **Deploy from a branch**, Branch: `main`, folder `/web` is not offered, so either move `web/` to `docs/` and pick `/docs`, or use a GitHub Actions static deploy of `web/`.
 
 ## How the AI works
 

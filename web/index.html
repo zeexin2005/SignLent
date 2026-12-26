@@ -443,6 +443,7 @@ details{margin-top:12px;color:var(--mute)}details summary{cursor:pointer;font-we
   <p class="small" id="resetMsg"></p>
 </div></div>
 
+<script src="firebase-config.js"></script>
 <script type="module">
 {
 // ---------- text: [Bahasa Melayu, English, 中文] ----------
@@ -842,7 +843,7 @@ Object.assign(S,{
  nOverview:['Ringkasan','Overview','总览'],nMembers:['Ahli dan peranan','Members and roles','成员与角色'],nMembersP:['Jadikan guru, tetap semula kata laluan','Make teachers, reset passwords','设为老师、重设密码'],nProgress:['Kemajuan pelajar','Learner progress','学员进度'],nProgressP:['Garis masa setiap pelajar','Each learner’s timeline','每位学员的学习时间线'],nModels:['Model AI','AI models','AI 模型'],nModelsP:['Versi, tukar, padam','Versions, switch, delete','版本、切换、删除'],adRecent:['Aktif baru-baru ini','Recently active','最近活跃'],trHist:['Model terdahulu','Earlier models','历史模型'],
  kMySigns:['isyarat baharu','new signs','个新手语'],kMine:['contoh oleh anda','samples by you','个你录的样本'],kLive:['ketepatan model semasa','current model accuracy','当前模型准确率'],kLiveN:['isyarat dalam AI','signs in the AI','个手语在 AI 里'],
  account:['Akaun','Account','帐号'],
- aLogin:['Log masuk','Log in','登录'],aReg:['Daftar akaun SignLent','Create a SignLent account','注册 SignLent 帐号'],aRegP:['Sekali sahaja. Akaun ini dipautkan kepada akaun Claude anda.','Only once. This account is linked to your Claude account.','只需一次，这个帐号会和你的 Claude 帐号绑定。'],aName:['Nama','Name','名字'],aUser:['Nama pengguna','Username','用户名'],aPass:['Kata laluan','Password','密码'],aPass2:['Ulang kata laluan','Repeat password','再输入一次密码'],aShow:['Tunjuk kata laluan','Show password','显示密码'],
+ aLogin:['Log masuk','Log in','登录'],aEmail:['E-mel','Email','邮箱'],aForgot2:['Lupa kata laluan?','Forgot password?','忘记密码？'],aNeedEmail:['Isi e-mel anda dahulu.','Fill in your email first.','请先填写邮箱。'],aResetSent:['E-mel untuk menetapkan semula kata laluan telah dihantar.','A password reset email has been sent.','重设密码的邮件已发送。'],aTaken:['E-mel ini sudah didaftarkan.','This email is already registered.','这个邮箱已经注册过了。'],aMany:['Terlalu banyak cubaan. Cuba lagi sebentar.','Too many attempts. Try again shortly.','尝试次数太多，请稍后再试。'],aFail:['Tidak berjaya. Cuba lagi.','Something went wrong. Try again.','没有成功，请再试一次。'],resetSent:['E-mel penetapan semula dihantar.','Reset email sent.','已发送重设邮件。'],aReg:['Daftar akaun SignLent','Create a SignLent account','注册 SignLent 帐号'],aRegP:['Sekali sahaja. Akaun ini dipautkan kepada akaun Claude anda.','Only once. This account is linked to your Claude account.','只需一次，这个帐号会和你的 Claude 帐号绑定。'],aName:['Nama','Name','名字'],aUser:['Nama pengguna','Username','用户名'],aPass:['Kata laluan','Password','密码'],aPass2:['Ulang kata laluan','Repeat password','再输入一次密码'],aShow:['Tunjuk kata laluan','Show password','显示密码'],
  aRegGo:['Daftar','Sign up','注册'],aPwTip:['Sekurang-kurangnya 6 aksara. Jangan guna kata laluan laman lain.','At least 6 characters. Don’t reuse a password from another site.','至少 6 个字符，不要用其他网站的密码。'],aNeedName:['Isi nama anda.','Fill in your name.','请填写名字。'],aBadUser:['Nama pengguna: 3–20 huruf kecil, nombor, _ atau .','Username: 3–20 lowercase letters, digits, _ or .','用户名：3–20 个小写字母、数字、_ 或 .'],aShort:['Kata laluan terlalu pendek.','Password is too short.','密码太短。'],aMismatch:['Kata laluan tidak sama.','Passwords don’t match.','两次密码不一样。'],
  aWrong:['Nama pengguna atau kata laluan salah.','Wrong username or password.','用户名或密码错误。'],aForgot:['Lupa kata laluan? Minta pentadbir menetapkan semula, kemudian daftar sekali lagi.','Forgot your password? Ask the admin to reset it, then sign up again.','忘记密码？请管理员重设，再重新注册。'],
  aNoReg:['Untuk mendaftar akaun, minta pentadbir menjemput anda sebagai Editor dahulu. Anda masih boleh belajar sebagai tetamu.','To create an account, ask the admin to invite you as an Editor first. You can still learn as a guest.','要注册帐号，请先请管理员邀请你为编辑者。你也可以先以访客身份学习。'],aGuest:['Belajar sebagai tetamu','Learn as a guest','以访客身份学习'],
@@ -911,6 +912,7 @@ function applyCustom(){
 }
 async function initAccount(){
   // opened outside claude.ai (GitHub Pages, localhost, a file): no accounts, learn as a guest with progress on this device
+  if(window.SIGNLENT_FIREBASE){try{await initFirebase(window.SIGNLENT_FIREBASE)}catch(e){console.error(e);acctReady=true;renderGate()}return}
   if(location.protocol==='file:'||/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){acctReady=true;gateDone=true;authed=true;st.mode='learner';renderGate();renderAcct();return}
   try{user=await window.claude?.use?.('user')}catch(e){}
   try{db=await window.claude?.use?.('db')}catch(e){}
@@ -920,9 +922,39 @@ async function initAccount(){
   if(isOwner)role='admin';
   try{await db.doc('members/'+uid).set({id:uid,last:Date.now()});canSave=true}catch(e){canSave=false}
   if(canSave){try{const p=await db.doc('progress/'+uid).get();if(p.exists)mergeProgress(p.data())}catch(e){}}
+  startShared();
+  acctReady=true;renderAcct();renderGate();refreshView();
+}
+let sharedOn=false;
+function startShared(){
+  if(sharedOn)return;sharedOn=true;
   db.collection('signs').onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;custom={};q.docs.forEach(d=>{const v=d.data();custom[v.id||d.id]={...v,id:v.id||d.id}});applyCustom();refreshView()},()=>{});
   db.doc('config/live').onSnapshot(async s=>{const id=s.exists?s.data().model:null;if(!id){liveModel=null;if(NET&&NET.custom)NET=baseNet;return}try{const m=await db.doc('models/'+id).get();if(m.exists){liveModel={...m.data(),id};if(baseNet)NET=netFrom(liveModel)}}catch(e){}},()=>{});
-  acctReady=true;renderAcct();renderGate();refreshView();
+}
+// ---------- Firebase backend (used when firebase-config.js defines window.SIGNLENT_FIREBASE) ----------
+let FB=null,fbProfile=null;
+async function initFirebase(cfg){
+  const B='https://www.gstatic.com/firebasejs/13.4.0/';
+  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=initializeApp(cfg),auth=A.getAuth(app),fs=F.getFirestore(app);
+  const snap=x=>({id:x.id,exists:x.exists(),data:()=>x.data(),metadata:x.metadata});
+  const qsnap=q=>({docs:q.docs.map(snap),size:q.size,empty:q.empty,metadata:q.metadata});
+  const ref=p=>F.doc(fs,p);
+  const mkq=(p,c=[])=>({where:(f,o,v)=>mkq(p,[...c,F.where(f,o,v)]),orderBy:(f,d)=>mkq(p,[...c,F.orderBy(f,d)]),limit:n=>mkq(p,[...c,F.limit(n)]),get:async()=>qsnap(await F.getDocs(F.query(F.collection(fs,p),...c))),onSnapshot:(n,e)=>F.onSnapshot(F.query(F.collection(fs,p),...c),q=>n(qsnap(q)),e)});
+  db={doc:p=>({get:async()=>snap(await F.getDoc(ref(p))),set:d=>F.setDoc(ref(p),d),update:d=>F.updateDoc(ref(p),d),delete:()=>F.deleteDoc(ref(p)),onSnapshot:(n,e)=>F.onSnapshot(ref(p),x=>n(snap(x)),e)}),collection:p=>mkq(p)};
+  user={id:async()=>auth.currentUser?.uid||null,isOwner:async()=>fbProfile?.role==='admin',profiles:async ids=>{const o={};await Promise.all(ids.map(async i=>{try{const x=await F.getDoc(ref('users/'+i));if(x.exists())o[i]={name:x.data().name}}catch(e){}}));return o}};
+  FB={auth,A};
+  A.onAuthStateChanged(auth,async u=>{
+    if(!u){uid=null;fbProfile=null;account=null;authed=false;isOwner=false;role='learner';canSave=false;acctReady=true;gateDone=false;renderGate();return}
+    uid=u.uid;fbTab='login';let p=null;
+    for(let i=0;i<6&&!p;i++){try{const x=await F.getDoc(ref('users/'+uid));if(x.exists())p=x.data()}catch(e){}if(!p)await new Promise(r=>setTimeout(r,700))}
+    fbProfile=p||{name:u.email,username:'',role:'learner'};
+    isOwner=fbProfile.role==='admin';role=fbProfile.role==='teacher'?'teacher':isOwner?'admin':'learner';
+    account={name:fbProfile.name,username:fbProfile.username};authed=true;canSave=true;loggedOut=false;
+    try{await F.updateDoc(ref('users/'+uid),{last:Date.now()})}catch(e){}
+    try{const x=await db.doc('progress/'+uid).get();if(x.exists)mergeProgress(x.data())}catch(e){}
+    startShared();acctReady=true;renderAcct();renderGate();refreshView();
+  });
 }
 function refreshView(){if(!$('detail').hidden||!$('signForm').hidden)return;const v=location.hash.slice(1)||'home';const f={home:renderHome,learn:renderLearn,practice:renderPractice,signs:renderStudio,record:renderStudio,teach:renderTeach}[v];if(f)f()}
 async function renderAcct(){
@@ -951,7 +983,30 @@ function track(id,ev){const p=st.prog[id]={...st.prog[id]};const now=Date.now();
 
 
 // ---------- sign-in gate shown before the app ----------
-let gateDone=false,gateAvO=null,loggedOut=false;
+let gateDone=false,gateAvO=null,loggedOut=false,fbTab='login';
+function wirePw(c){
+  c.querySelectorAll('[data-pw]').forEach(inp=>{inp.addEventListener('focus',isyaReact);inp.addEventListener('blur',()=>setTimeout(isyaReact,0));inp.addEventListener('keydown',e=>{if(e.key==='Enter')$('aGo')?.click()})});
+  c.querySelectorAll('.pwEye').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';c.querySelectorAll('.pwEye').forEach(x=>x.setAttribute('aria-pressed',String(on)));c.querySelectorAll('[data-pw]').forEach(x=>x.type=on?'text':'password');b.closest('.fld').querySelector('input').focus();isyaReact()});
+  isyaReact();
+}
+function renderFbForms(c){
+  const A=FB.A,auth=FB.auth;
+  const pwField=(id,label,ac)=>`<label class="fld"><span>${esc(t(label))}</span><span style="display:flex;gap:6px"><input id="${id}" type="password" data-pw autocomplete="${ac}" style="flex:1"><button type="button" class="chip pwEye" aria-label="${esc(t('aShow'))}" aria-pressed="false">${ic('eye')}</button></span></label>`;
+  const tabs=`<div class="filters" role="tablist" style="margin:0 0 12px"><button class="chip" role="tab" data-fbtab="login" aria-pressed="${fbTab==='login'}">${esc(t('aLogin'))}</button><button class="chip" role="tab" data-fbtab="reg" aria-pressed="${fbTab==='reg'}">${esc(t('aRegGo'))}</button></div>`;
+  const err=e=>{const m=String(e?.code||e);return t(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(m)?'aWrong':/email-already-in-use/.test(m)?'aTaken':/weak-password/.test(m)?'aShort':/too-many-requests/.test(m)?'aMany':'aFail')};
+  if(fbTab==='login'){
+    c.innerHTML=`${loggedOut?`<p style="font-weight:800;color:var(--ok);margin:0 0 8px">${esc(t('gBye'))}</p>`:''}${tabs}<label class="fld"><span>${esc(t('aEmail'))}</span><input id="aE" type="email" autocomplete="email"></label>${pwField('aP','aPass','current-password')}<p class="small" id="aMsg" role="alert" style="color:var(--bad)"></p><button class="btn" id="aGo">${esc(t('aLogin'))}</button><p style="margin-top:10px"><button type="button" class="chip" id="aForgotBtn">${esc(t('aForgot2'))}</button></p>`;
+    $('aGo').onclick=async()=>{$('aMsg').textContent='';try{await A.signInWithEmailAndPassword(auth,$('aE').value.trim(),$('aP').value)}catch(e){$('aMsg').textContent=err(e);gateAvO?.setSign('wave');gateAvO?.setMood('sad');$('aP').value=''}};
+    $('aForgotBtn').onclick=async()=>{const em=$('aE').value.trim();if(!em){$('aMsg').textContent=t('aNeedEmail');return}try{await A.sendPasswordResetEmail(auth,em);$('aMsg').style.color='var(--ok)';$('aMsg').textContent=t('aResetSent')}catch(e){$('aMsg').textContent=err(e)}};
+  }else{
+    c.innerHTML=`${tabs}<label class="fld"><span>${esc(t('aName'))}</span><input id="aN" autocomplete="name"></label><label class="fld"><span>${esc(t('aUser'))}</span><input id="aU" autocomplete="username" placeholder="ali_usm"></label><label class="fld"><span>${esc(t('aEmail'))}</span><input id="aE" type="email" autocomplete="email"></label>${pwField('aP','aPass','new-password')}${pwField('aP2','aPass2','new-password')}<p class="small" style="color:var(--mute)">${esc(t('aPwTip'))}</p><p class="small" id="aMsg" role="alert" style="color:var(--bad)"></p><button class="btn" id="aGo">${esc(t('aRegGo'))}</button>`;
+    $('aGo').onclick=async()=>{const n=$('aN').value.trim(),u=$('aU').value.trim().toLowerCase(),em=$('aE').value.trim(),p=$('aP').value,m=$('aMsg');
+      if(!n){m.textContent=t('aNeedName');return}if(!/^[a-z0-9_.]{3,20}$/.test(u)){m.textContent=t('aBadUser');return}if(p.length<6){m.textContent=t('aShort');return}if(p!==$('aP2').value){m.textContent=t('aMismatch');return}
+      try{const cr=await A.createUserWithEmailAndPassword(auth,em,p);await db.doc('users/'+cr.user.uid).set({id:cr.user.uid,name:n,username:u,email:em,role:'learner',created:Date.now(),last:Date.now()})}catch(e){m.textContent=err(e)}};
+  }
+  c.querySelectorAll('[data-fbtab]').forEach(b=>b.onclick=()=>{fbTab=b.dataset.fbtab;renderFbForms(c)});
+  wirePw(c);
+}
 const SKEY='signlent-session';let account,authed=false;
 const sessOk=()=>{try{const v=JSON.parse(localStorage.getItem(SKEY)||'null');return !!(v&&v.uid===uid&&v.exp>Date.now())}catch(e){return false}};
 const setSess=on=>{try{on?localStorage.setItem(SKEY,JSON.stringify({uid,exp:Date.now()+12*3600e3})):localStorage.removeItem(SKEY)}catch(e){}};
@@ -963,7 +1018,9 @@ async function renderGate(){
   g.hidden=false;document.body.classList.add('locked');
   if(!gateAvO||!gateAvO.svg.isConnected)gateAvO=new Isya($('gateAv'),{sign:'wave',mood:'happy'});
   if(!acctReady){c.innerHTML=`<p style="color:var(--mute);text-align:center;margin:6px 0">${esc(t('gChecking'))}</p>`;return}
+  if(!uid&&FB){renderFbForms(c);return}
   if(!uid){c.innerHTML=`<p style="color:var(--ink)">${esc(t('gOut'))}</p><a class="btn" href="https://claude.ai/login">${esc(t('gLogin'))}</a>`;return}
+  if(FB)authed=true;
   if(account===undefined){account=null;if(db){try{const a=await db.doc('accounts/'+uid).get();account=a.exists?a.data():null}catch(e){}}if(account)authed=sessOk()}
   let cname='';try{cname=(await user.profiles([uid]))[uid]?.name||''}catch(e){}
   const pwField=(id,label,ac)=>`<label class="fld"><span>${esc(t(label))}</span><span style="display:flex;gap:6px"><input id="${id}" type="password" data-pw autocomplete="${ac}" style="flex:1"><button type="button" class="chip pwEye" aria-label="${esc(t('aShow'))}" aria-pressed="false">${ic('eye')}</button></span></label>`;
@@ -1151,18 +1208,19 @@ async function train(){
 let detailId=null;
 async function renderAdmin(){
   if(!db||!isOwner)return;
-  const [ms,rs,ps,mods,meta,acs]=await Promise.all([db.collection('members').get(),db.collection('roles').get(),db.collection('progress').get(),db.collection('models').get(),loadSamplesMeta(),db.collection('accounts').get()].map(p=>p.catch(()=>null)));
+  const [ms,rs,ps,mods,meta,acs]=await Promise.all([db.collection(FB?'users':'members').get(),FB?Promise.resolve(null):db.collection('roles').get(),db.collection('progress').get(),db.collection('models').get(),loadSamplesMeta(),FB?Promise.resolve(null):db.collection('accounts').get()].map(p=>p.catch(()=>null)));
   const accts={};acs?.docs.forEach(d=>{const v=d.data();accts[v.id||d.id]=v});
-  members={};ms?.docs.forEach(d=>{const v=d.data();members[v.id||d.id]=v});roles={};rs?.docs.forEach(d=>{const v=d.data();roles[v.id||d.id]=v.role});progressAll={};ps?.docs.forEach(d=>{const v=d.data();progressAll[v.id||d.id]=v});
+  members={};ms?.docs.forEach(d=>{const v=d.data();members[v.id||d.id]=v});roles={};rs?.docs.forEach(d=>{const v=d.data();roles[v.id||d.id]=v.role});
+  if(FB)for(const [k,v] of Object.entries(members)){roles[k]=v.role;accts[k]={name:v.name,username:v.username,email:v.email}}progressAll={};ps?.docs.forEach(d=>{const v=d.data();progressAll[v.id||d.id]=v});
   const ids=[...new Set([...Object.keys(members),...Object.keys(progressAll),...Object.keys(accts)])];
   let names={};try{names=await user.profiles(ids)}catch(e){}
   const N=SIGNS.filter(s=>!s.custom||s.published).length,wk=Date.now()-7*864e5;
   $('kpi').innerHTML=[[ids.length,'kMembers'],[ids.filter(i=>(members[i]?.last||0)>wk).length,'kActive'],[N,'kSigns'],[Object.values(meta||{}).reduce((a,m)=>a+m.n,0),'kSamples']].map(([v,k])=>`<div><b>${v}</b><span>${esc(t(k))}</span></div>`).join('');
   const rows=ids.sort((a,b)=>(members[b]?.last||0)-(members[a]?.last||0)).map(i=>{const p=progressAll[i]||{},r=i===uid?'admin':roles[i]||'learner',np=Object.values(p.prog||{}).filter(x=>x.passed).length;
-    return `<tr><td><b data-nm="${esc(i)}"></b></td><td><span class="pill ${r!=='learner'?'on':''}">${esc(t(r==='admin'?'rAdmin':r==='teacher'?'rTeacher':'rLearner'))}</span></td><td>${esc(when(members[i]?.last||p.updated))}</td><td>${np}/${N}</td><td>${p.quizBest??'–'}</td><td>${(p.days||[]).length}</td><td><button class="chip" data-view="${esc(i)}">${esc(t('view'))}</button>${i!==uid?` <button class="chip" data-role="${esc(i)}">${esc(t(r==='teacher'?'makeLearner':'makeTeacher'))}</button>`:''}${accts[i]?` <button class="chip" data-pwreset="${esc(i)}">${esc(t('resetPw'))}</button>`:''}</td></tr>`});
-  const sorted=ids.sort((a,b)=>(members[b]?.last||0)-(members[a]?.last||0)),roleOf=i=>i===uid?'admin':roles[i]||'learner',pillR=r=>`<span class="pill ${r!=='learner'?'on':''}">${esc(t(r==='admin'?'rAdmin':r==='teacher'?'rTeacher':'rLearner'))}</span>`,lastOf=i=>esc(when(members[i]?.last||progressAll[i]?.updated));
+    return `<tr><td><b data-nm="${esc(i)}"></b></td><td><span class="pill ${r!=='learner'?'on':''}">${esc(t(r==='admin'?'rAdmin':r==='teacher'?'rTeacher':'rLearner'))}</span></td><td>${esc(when(members[i]?.last||p.updated))}</td><td>${np}/${N}</td><td>${p.quizBest??'–'}</td><td>${(p.days||[]).length}</td><td><button class="chip" data-view="${esc(i)}">${esc(t('view'))}</button>${i!==uid?` <button class="chip" data-role="${esc(i)}">${esc(t(r==='teacher'?'makeLearner':'makeTeacher'))}</button>`:''}${(accts[i]&&(!FB||accts[i].email))?` <button class="chip" data-pwreset="${esc(i)}">${esc(t('resetPw'))}</button>`:''}</td></tr>`});
+  const sorted=ids.sort((a,b)=>(members[b]?.last||0)-(members[a]?.last||0)),roleOf=i=>i===uid||roles[i]==='admin'?'admin':roles[i]||'learner',pillR=r=>`<span class="pill ${r!=='learner'?'on':''}">${esc(t(r==='admin'?'rAdmin':r==='teacher'?'rTeacher':'rLearner'))}</span>`,lastOf=i=>esc(when(members[i]?.last||progressAll[i]?.updated));
   $('recentRows').innerHTML=sorted.slice(0,6).map(i=>`<tr><td><b data-nm="${esc(i)}"></b></td><td>${pillR(roleOf(i))}</td><td>${lastOf(i)}</td></tr>`).join('')||`<tr><td colspan="3">${esc(t('noData'))}</td></tr>`;
-  $('memberRows').innerHTML=sorted.map(i=>{const r=roleOf(i);return `<tr><td><b data-nm="${esc(i)}"></b></td><td>${pillR(r)}</td><td>${lastOf(i)}</td><td>${i!==uid?`<button class="chip" data-role="${esc(i)}">${esc(t(r==='teacher'?'makeLearner':'makeTeacher'))}</button>`:''}${accts[i]?` <button class="chip" data-pwreset="${esc(i)}">${esc(t('resetPw'))}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="4">${esc(t('noData'))}</td></tr>`;
+  $('memberRows').innerHTML=sorted.map(i=>{const r=roleOf(i);return `<tr><td><b data-nm="${esc(i)}"></b></td><td>${pillR(r)}</td><td>${lastOf(i)}</td><td>${i!==uid?`<button class="chip" data-role="${esc(i)}">${esc(t(r==='teacher'?'makeLearner':'makeTeacher'))}</button>`:''}${(accts[i]&&(!FB||accts[i].email))?` <button class="chip" data-pwreset="${esc(i)}">${esc(t('resetPw'))}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="4">${esc(t('noData'))}</td></tr>`;
   $('progRows').innerHTML=sorted.filter(i=>roleOf(i)==='learner'||progressAll[i]).map(i=>{const p=progressAll[i]||{},np=Object.values(p.prog||{}).filter(x=>x.passed).length;return `<tr><td><b data-nm="${esc(i)}"></b></td><td>${np}/${N}</td><td>${p.quizBest??'–'}</td><td>${(p.days||[]).length}</td><td>${lastOf(i)}</td><td><button class="chip" data-view="${esc(i)}">${esc(t('view'))}</button></td></tr>`}).join('')||`<tr><td colspan="6">${esc(t('noData'))}</td></tr>`;
   document.querySelectorAll('#v-admin [data-nm]').forEach(e=>{const a=accts[e.dataset.nm];e.textContent=a?`${a.name} (@${a.username})`:names[e.dataset.nm]?.name||t('someone')});
   const live=liveModel?.id;
@@ -1188,10 +1246,14 @@ document.addEventListener('click',async e=>{
     if(stream)stopCam();if(rStream)rStop();hideSheets();
     if(canSave){clearTimeout(pushT);try{await db.doc('progress/'+uid).set({id:uid,prog:st.prog,days:st.days,quizBest:st.quizBest,quizHist:st.quizHist||[],weeks:st.weeks,updated:Date.now()})}catch(err){}
       const keep={lang:st.lang,fs:st.fs,contrast:st.contrast,left:st.left,vibe:st.vibe,still:st.still};st={...keep,prog:{},days:[],quizBest:null,quizHist:[],weeks:{}};try{localStorage.setItem(KEY,JSON.stringify(st))}catch(err){}}
-    st.mode=undefined;loggedOut=true;authed=false;setSess(false);gateDone=false;location.hash='#home';renderGate();
+    st.mode=undefined;loggedOut=true;authed=false;setSess(false);gateDone=false;location.hash='#home';
+    if(FB){try{await FB.A.signOut(FB.auth)}catch(err){}}
+    renderGate();
     return}
   const b=e.target.closest('[data-pub],[data-edit],[data-del],[data-view],[data-role],[data-live],[data-mdel],[data-pwreset],#newSignBtn,#trainBtn,#rCam,#rRec,#quickAdd');if(!b||!db)return;
-  if(b.dataset.pwreset){const id=b.dataset.pwreset;if(delArm!==id+'pw'){delArm=id+'pw';b.textContent=t('delAsk');return}delArm=null;await db.doc('accounts/'+id).delete();renderAdmin();return}
+  if(b.dataset.pwreset){const id=b.dataset.pwreset;if(delArm!==id+'pw'){delArm=id+'pw';b.textContent=t('delAsk');return}delArm=null;
+    if(FB){const em=members[id]?.email;if(em){try{await FB.A.sendPasswordResetEmail(FB.auth,em);b.textContent=t('resetSent')}catch(err){b.textContent=String(err.code||err)}}return}
+    await db.doc('accounts/'+id).delete();renderAdmin();return}
   if(b.id==='quickAdd'){const w=$('quickWord').value.trim();if(!w)return;
     const exists=[...SIGNS,...Object.values(custom)].find(s=>Array.isArray(s.w)&&s.w.some(x=>String(x).toLowerCase()===w.toLowerCase()));
     if(exists){$('recSign').value=exists.id;$('rTxt').textContent=t('recExists');recCount();return}
@@ -1206,7 +1268,7 @@ document.addEventListener('click',async e=>{
   else if(b.dataset.pub){const c=custom[b.dataset.pub];await db.doc('signs/'+c.id).update({published:!c.published})}
   else if(b.dataset.del){if(delArm!==b.dataset.del){delArm=b.dataset.del;b.textContent=t('delAsk');return}delArm=null;const id=b.dataset.del;const q=await db.collection('samples').where('sign','==',id).get();for(const d of q.docs)await db.doc('samples/'+(d.data()._id||d.id)).delete();await db.doc('signs/'+id).delete();renderStudio()}
   else if(b.dataset.view){let names={};try{names=await user.profiles([b.dataset.view])}catch(err){}showLearner(b.dataset.view,names)}
-  else if(b.dataset.role){const id=b.dataset.role,r=roles[id]==='teacher'?'learner':'teacher';await db.doc('roles/'+id).set({id,role:r,at:Date.now()});renderAdmin()}
+  else if(b.dataset.role){const id=b.dataset.role,r=roles[id]==='teacher'?'learner':'teacher';if(FB)await db.doc('users/'+id).update({role:r});else await db.doc('roles/'+id).set({id,role:r,at:Date.now()});renderAdmin()}
   else if('live' in b.dataset){if(b.dataset.live)await db.doc('config/live').set({model:b.dataset.live,by:uid,at:Date.now()});else await db.doc('config/live').delete();setTimeout(renderAdmin,600)}
   else if(b.dataset.mdel){if(delArm!==b.dataset.mdel){delArm=b.dataset.mdel;b.textContent=t('delAsk');return}delArm=null;await db.doc('models/'+b.dataset.mdel).delete();renderAdmin()}
 });

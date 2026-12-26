@@ -1,0 +1,34 @@
+rules_version = '2';
+// SignLent Firestore security rules.
+// Roles live in users/{uid}.role: "learner" (default), "teacher" or "admin".
+// Make yourself admin once: Firebase console -> Firestore -> users -> your document -> set role to "admin".
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function roleOf() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none';
+    }
+    function isAdmin() { return roleOf() == 'admin'; }
+    function isTeacher() { return roleOf() == 'teacher' || isAdmin(); }
+
+    // accounts: each person reads and edits their own (but cannot change their role); admin manages everyone
+    match /users/{id} {
+      allow read: if signedIn() && (request.auth.uid == id || isAdmin());
+      allow create: if signedIn() && request.auth.uid == id && request.resource.data.role == 'learner';
+      allow update: if (signedIn() && request.auth.uid == id && request.resource.data.role == resource.data.role) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    // learning progress: private to the learner, readable by the admin
+    match /progress/{id} {
+      allow read: if signedIn() && (request.auth.uid == id || isAdmin());
+      allow write: if signedIn() && request.auth.uid == id;
+    }
+    // signs, trained models and the live-model pointer: everyone reads, teachers write
+    match /signs/{id}  { allow read: if true; allow write: if isTeacher(); }
+    match /models/{id} { allow read: if true; allow write: if isTeacher(); }
+    match /config/{id} { allow read: if true; allow write: if isTeacher(); }
+    // recorded hand-point samples: teachers only
+    match /samples/{id} { allow read, write: if isTeacher(); }
+  }
+}
