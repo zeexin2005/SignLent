@@ -24,7 +24,7 @@ svg.i{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-wi
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 .small{font-size:.85rem;color:var(--mute)}
 [hidden]{display:none!important}
-.av{display:block;width:100%;height:auto}
+.av{display:block;width:100%;height:auto;overflow:visible;-webkit-mask-image:linear-gradient(#000 84%,transparent 99%);mask-image:linear-gradient(#000 84%,transparent 99%)}
 .bubble{position:relative;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:10px 14px;font-weight:800;font-size:1.05rem;box-shadow:0 4px 0 var(--line)}
 @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:none}}
 .pop{animation:pop .35s ease-out}
@@ -80,7 +80,7 @@ main{padding-bottom:96px}@media(min-width:900px){main{padding-bottom:40px}}
 <style>
 #gate{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,#006068 0%,#008080 55%,#20b8a8 100%);color:#fff;display:grid;place-items:center;padding:24px;overflow:auto}
 #gate .gbox{width:min(460px,100%);text-align:center}
-#gate .gav{width:min(220px,60vw);margin:0 auto}
+#gate .gav{width:min(250px,66vw);margin:0 auto}
 #gate h1{color:#fff;margin:8px 0}
 #gate p{color:#e7fbf8;margin:0 auto 14px}
 #gate .card2{background:var(--bg);color:var(--ink);border-radius:22px;padding:18px;text-align:left;box-shadow:0 12px 30px rgba(0,40,44,.3)}
@@ -528,7 +528,7 @@ const KF={"air":{"R":[[0.0,0.0,0.0],[-0.07699999958276749,-0.18799999356269836,0
 const SPEC={air:{at:{R:[124,204]},roll:-3,pitch:.4},demam:{at:{R:[92,62]},roll:0,pitch:0},dengar:{at:{R:[50,108]},roll:0,pitch:.19},makan:{at:{R:[108,132]},ref:'tips',roll:19.6,pitch:0},minum:{at:{R:[62,112]},roll:19.9,pitch:-.12},salah:{at:{R:[124,164]},roll:0,pitch:0},saya:{at:{L:[118,232]},roll:-3.7,pitch:.1},senyap:{at:{R:[120,126]},ref:8,roll:4.1,pitch:0},tidur:{at:{R:[72,146]},roll:-29.9,pitch:0},waktu:{at:{L:[142,236],R:[100,196]},roll:5.2,pitch:-.08},wave:{at:{R:[0,150]},roll:0,pitch:0,size:72}};
 KF.cover={L:KF.demam.R.map(p=>[-p[0],p[1],p[2]]),R:KF.demam.R};KF.peek=KF.cover;
 SPEC.cover={at:{L:[98,92],R:[142,92]},rot:{L:.55,R:-.55},hold:1,size:74};SPEC.peek={at:{L:[98,92],R:[178,238]},rot:{L:.55,R:-.2},hold:1,size:74};
-SPEC.wave.at={R:[24,128]};SPEC.cover.at={L:[92,104],R:[150,96]};SPEC.peek.at={L:[92,104],R:[180,236]};SPEC.cover.arm=SPEC.peek.arm={L:'R',R:'L'};
+SPEC.wave.at={R:[20,116]};SPEC.wave.palm=true;SPEC.wave.ref=0;SPEC.wave.size=74;SPEC.cover.at={L:[92,104],R:[150,96]};SPEC.peek.at={L:[92,104],R:[180,236]};SPEC.cover.arm=SPEC.peek.arm={L:'R',R:'L'};
 const FING=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]],FW=[13,11.5,12,11,9],PALM=[0,1,2,5,9,13,17];
 const NS='http://www.w3.org/2000/svg',el=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
 // SignLent mascot palette
@@ -557,6 +557,7 @@ const FDEF=[[[1,2,3,4],[10.5,9.4,8.2,7.4]],[[5,6,7,8],[7.6,7.2,6.6,6.2]],[[9,10,
 // shoulders on screen: the avatar's right hand is on the viewer's left
 const SHOULDER={R:[76,183],L:[164,183]};
 // the head is the artwork from the character sheet; positions below are in the avatar's coordinates
+const WAVE=[[0,0,0],[.15,-.07,-.02],[.27,-.17,-.03],[.36,-.29,-.03],[.42,-.39,-.03],[.15,-.42,0],[.19,-.62,0],[.22,-.75,0],[.24,-.86,0],[.03,-.45,0],[.04,-.67,0],[.05,-.81,0],[.06,-.93,0],[-.09,-.42,0],[-.12,-.62,0],[-.14,-.75,0],[-.16,-.85,0],[-.19,-.36,0],[-.25,-.51,0],[-.29,-.61,0],[-.32,-.70,0]];
 const REST={R:KF.demam.R,L:KF.demam.R.map(p=>[-p[0],p[1],p[2]])};
 const SKIN_F='#FEEADB',HS=.36,HEAD={x:120+(18-305)*HS,y:152+(18-505)*HS,w:514*HS,h:496*HS,eyes:[[92,108],[150,97.5]],mouth:[124.3,125.4]};
 // elbow for a two-bone arm, bending down and away from the body
@@ -571,7 +572,7 @@ class Isya{
   constructor(box,{sign='wave',anim=true,mood='normal'}={}){
     this.anim=anim;this.mood=mood;this.t0=performance.now()+Math.random()*400;
     const n=Isya.n=(Isya.n||0)+1,id=this.gid='i'+n;
-    const svg=this.svg=el('svg',{viewBox:'-20 -26 280 286',class:'av',role:'img'});
+    const svg=this.svg=el('svg',{viewBox:'-36 -26 312 290',class:'av',role:'img'});
     svg.innerHTML=`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SKIN_L}"/><stop offset="1" stop-color="${SKIN_D}"/></linearGradient><linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D9C6"/><stop offset="1" stop-color="#EBC3AA"/></linearGradient><clipPath id="${id}t"><path d="M48 264C50 228 54 198 72 178C80 170 88 164 99 161H141C152 164 160 170 168 178C186 198 190 228 192 264Z"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="-40" y="-40" width="320" height="340"><rect x="-40" y="-40" width="320" height="340" fill="#fff"/><g clip-path="url(#${id}t)" fill="#000"><circle cx="82" cy="190" r="18"/><circle cx="158" cy="190" r="18"/></g></mask></defs>
 <path d="M108 136h24v26c0 6-5 10-12 10s-12-4-12-10z" fill="${SKIN_D}" stroke="${LINE}" stroke-width="2.6"/>`;
     const head=this.head=el('g');
@@ -591,7 +592,7 @@ class Isya{
   setSign(sign){
     this.sign=KF[sign]||sign==='wave'?sign:'wave';
     // wave shows the palm: the forehead keyframe turned round
-    let kf=sign==='wave'?{R:KF.demam.R.map(p=>[-p[0],p[1],-p[2]])}:KF[sign];const id=this.gid;
+    let kf=sign==='wave'?{R:WAVE}:KF[sign];const id=this.gid;
     this.hands.replaceChildren();
     const sides=Object.keys(kf),front=(SPEC[sign]||{}).front||'R';sides.sort((a,b)=>(a===front)-(b===front));
     // a one-hand sign keeps the other arm relaxed at the side, drawn first
@@ -638,38 +639,29 @@ class Isya{
       h.slF.setAttribute('d',`M${fx(S0)}L${fx(sE)}`);h.slF.setAttribute('stroke-width',(2*sw).toFixed(1));
       const bD=`M${fx(sB)}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55)))}`;h.slB.setAttribute('d',bD);h.slB.setAttribute('stroke-width',(2*sw-1).toFixed(1));h.slBO.setAttribute('d',`M${fx(add(sB,mul(nrm(sub(E,S)),-1.6)))}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55+1.6)))}`);h.slBO.setAttribute('stroke-width',(2*sw+5.6).toFixed(1));
       // which side of the hand faces the viewer, from the winding of index-wrist-pinky
-      const v5=sub(Q[5],Q[0]),v17=sub(Q[17],Q[0]),cr=v5[0]*v17[1]-v5[1]*v17[0],palmSide=(h.side==='R'?cr>0:cr<0);
+      const v5=sub(Q[5],Q[0]),v17=sub(Q[17],Q[0]),cr=v5[0]*v17[1]-v5[1]*v17[0],palmSide=sp.palm!=null&&!h.idle?sp.palm:(h.side==='R'?cr>0:cr<0);
       // palm: rounded outline through the wrist, thumb base and knuckles
-      const away=nrm(sub(Q[0],Q[9])),side=perp(away),ww=9.6*hs;
+      const away=nrm(sub(Q[0],Q[9])),side=perp(away),ww=9.4*hs;
       const c=[0,1,5,9,13,17].reduce((a,i)=>add(a,mul(Q[i],1/6)),[0,0]);
       const out=(p,f)=>add(c,mul(sub(p,c),f));
       const wristA=add(add(Q[0],mul(away,-1)),mul(side,ww)),wristB=add(add(Q[0],mul(away,-1)),mul(side,-ww));
       const tSide=Math.sign((Q[1][0]-Q[0][0])*side[0]+(Q[1][1]-Q[0][1])*side[1])||1;
-      const ring=tSide>0?[wristA,out(Q[1],1.08),out(Q[2],1.04),out(Q[5],1.12),out(Q[9],1.1),out(Q[13],1.1),out(Q[17],1.14),wristB]:[wristB,out(Q[1],1.08),out(Q[2],1.04),out(Q[5],1.12),out(Q[9],1.1),out(Q[13],1.1),out(Q[17],1.14),wristA];
-      h.palm.setAttribute('d',closedCurve(ring));h.palm.setAttribute('fill',SKIN_F);
-      if(palmSide){ // palm creases
-        const m1=add(mul(Q[5],.5),mul(Q[0],.5)),m2=add(mul(Q[17],.55),mul(Q[0],.45)),m3=add(mul(Q[13],.6),mul(Q[1],.4));
-        h.lines.setAttribute('d',`M${fx(out(Q[2],.9))}Q${fx(c)} ${fx(m2)}M${fx(m1)}Q${fx(add(mul(c,.5),mul(Q[13],.5)))} ${fx(out(Q[17],.86))}`);
-      }else{ // back of the hand: knuckle bumps and faint tendons
-        let d='';for(const j of [5,9,13,17]){const kn=add(c,mul(sub(Q[j],c),.88)),q=mul(perp(nrm(sub(Q[j+1],Q[j]))),3.2*hs);d+=`M${fx(add(kn,q))}Q${fx(add(kn,mul(nrm(sub(Q[j+1],Q[j])),2.4*hs)))} ${fx(sub(kn,q))}`;const t0=add(mul(Q[0],.75),mul(Q[j],.25)),t1=add(mul(Q[0],.3),mul(Q[j],.7));d+=`M${fx(t0)}L${fx(t1)}`}
-        h.lines.setAttribute('d',d);
-      }
+      const ring=[tSide>0?wristA:wristB,out(Q[1],1.04),out(Q[2],1.02),out(Q[5],1.06),out(Q[9],1.05),out(Q[13],1.05),out(Q[17],1.08),tSide>0?wristB:wristA];
+      const palmD=closedCurve(ring);
       // depth: fingers farther than the palm go behind it, nearer ones in front; farthest first
       const pz=[0,5,9,13,17].reduce((a,j)=>a+P[j][2],0)/5;
       const fz=FDEF.map(([ch],i)=>({i,z:(P[ch[1]][2]+P[ch[2]][2]+P[ch[3]][2])/3}));
       const back=fz.filter(f=>f.z>pz+.025).sort((a,b)=>b.z-a.z),fwd=fz.filter(f=>f.z<=pz+.025).sort((a,b)=>b.z-a.z);
-      const draw=(f,behind)=>{const [ch,ws]=FDEF[f.i],pts=ch.map(j=>Q[j]),w=ws.map(v=>v*hs),g=h.fingers[f.i];
-        g.body.setAttribute('d',fingerShape(pts,w));g.body.setAttribute('fill',behind?'#F7D9C5':SKIN_F);
-        let cr='';for(const jn of [1,2]){const d=nrm(sub(pts[jn+1],pts[jn-1])),q=perp(d),a=add(pts[jn],mul(q,w[jn]*.6)),b=add(pts[jn],mul(q,-w[jn]*.6)),bow=mul(d,palmSide?-1.2*hs:1.4*hs);cr+=`M${fx(a)}Q${fx(add(pts[jn],bow))} ${fx(b)}`}
-        g.crease.setAttribute('d',cr);
-        const d=sub(pts[3],pts[2]),len=Math.hypot(d[0],d[1]),nc=add(pts[2],mul(d,.74)),ang=Math.atan2(d[1],d[0])*180/Math.PI;
-        // nails show on the back of the hand; on the palm side only the thumb nail peeks out
-        const nail=false;
-        g.nail.setAttribute('visibility',nail?'visible':'hidden');
-        g.nail.setAttribute('cx',nc[0].toFixed(1));g.nail.setAttribute('cy',nc[1].toFixed(1));g.nail.setAttribute('rx',Math.max(1.5,len*.3).toFixed(1));g.nail.setAttribute('ry',(w[3]*.62).toFixed(1));g.nail.setAttribute('transform',`rotate(${ang.toFixed(1)} ${nc[0].toFixed(1)} ${nc[1].toFixed(1)})`);
-        h.hand.append(g.fg)};
-      h.hand.replaceChildren();
-      back.forEach(f=>draw(f,true));h.hand.append(h.pg);fwd.forEach(f=>draw(f,false));
+      const fd=FDEF.map(([ch,ws])=>fingerShape(ch.map(j=>Q[j]),ws.map(v=>v*hs)));
+      // cartoon style of the character sheet: one bold outline round the whole hand, thin lines between parts
+      const ow=(5.6*Math.min(1.1,Math.max(.8,hs))).toFixed(1),thin=`fill="none" stroke="${LINE}" stroke-width="1.9" stroke-linejoin="round"`;
+      let s=`<g fill="${LINE}" stroke="${LINE}" stroke-width="${ow}" stroke-linejoin="round"><path d="${palmD}"/>${fd.map(d=>`<path d="${d}"/>`).join('')}</g>`;
+      for(const f of back)s+=`<path d="${fd[f.i]}" fill="#F6D6C2"/><path d="${fd[f.i]}" ${thin}/>`;
+      s+=`<path d="${palmD}" fill="${SKIN_F}"/>`+(back.length?`<path d="${palmD}" ${thin}/>`:'');
+      if(palmSide){const m2=add(mul(Q[17],.5),mul(Q[0],.5));s+=`<path d="M${fx(out(Q[2],.86))}Q${fx(c)} ${fx(m2)}" fill="none" stroke="${LINE}" stroke-width="1.7" stroke-linecap="round" opacity=".28"/>`}
+      else{let d='';for(const j of [9,13]){const kn=out(Q[j],.82),q=mul(perp(nrm(sub(Q[j+1],Q[j]))),2.6*hs);d+=`M${fx(add(kn,q))}L${fx(sub(kn,q))}`}s+=`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round" opacity=".25"/>`}
+      for(const f of fwd)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/><path d="${fd[f.i]}" ${thin}/>`;
+      h.hand.innerHTML=s;
     }
     const tilt=(sp.roll||0)*k*(st.left?-1:1),nod=(sp.pitch||0)*k*26;
     // breathing and a little sway, so the body never stands frozen
