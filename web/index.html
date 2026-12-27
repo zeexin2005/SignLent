@@ -559,7 +559,7 @@ const SHOULDER={R:[67,186],L:[173,186]};
 // the head is the artwork from the character sheet; positions below are in the avatar's coordinates
 const WAVE=[[0,0,0],[.15,-.07,-.02],[.27,-.17,-.03],[.36,-.29,-.03],[.42,-.39,-.03],[.15,-.42,0],[.19,-.62,0],[.22,-.75,0],[.24,-.86,0],[.03,-.45,0],[.04,-.67,0],[.05,-.81,0],[.06,-.93,0],[-.09,-.42,0],[-.12,-.62,0],[-.14,-.75,0],[-.16,-.85,0],[-.19,-.36,0],[-.25,-.51,0],[-.29,-.61,0],[-.32,-.70,0]];
 const REST={R:KF.demam.R,L:KF.demam.R.map(p=>[-p[0],p[1],p[2]])};
-const SKIN_F='#FEEADB',HS=.36,HEAD={x:120+(18-305)*HS,y:152+(18-505)*HS,w:514*HS,h:496*HS,eyes:[[92,108],[150,97.5]],mouth:[124.3,125.4]};
+const SKIN_F='#FEEADB',HS=.36,HEAD={x:120+(18-305)*HS,y:152+(18-505)*HS,w:514*HS,h:496*HS,eyes:[[92,108],[150,97.5]],mouth:[125,120.5]};
 // elbow for a two-bone arm, bending down and away from the body
 function elbowOf(S,W,a,b){
   const d=sub(W,S),D=Math.hypot(d[0],d[1]);
@@ -614,9 +614,11 @@ class Isya{
   }
   setMood(m){
     this.mood=m;const [mx,my]=HEAD.mouth,f=this.head.querySelector('.mouthfix');
-    // the drawn face smiles with an open mouth; thinking and sad faces repaint the mouth
-    f.innerHTML=m==='think'?`<ellipse cx="${mx}" cy="${my}" rx="15" ry="13.5" fill="${SKIN_F}"/><path d="M${mx-7} ${my+1}q7 4 14 0" fill="none" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`
-      :m==='sad'?`<ellipse cx="${mx}" cy="${my}" rx="15" ry="13.5" fill="${SKIN_F}"/><path d="M${mx-9} ${my+5}q9-8 18 0" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linecap="round"/>`:'';
+    // the drawn face smiles with an open mouth; thinking and sad faces use a copy with the mouth painted out
+    const repaint=m==='think'||m==='sad';
+    this.head.querySelector('image').setAttribute('href',repaint?'isya_head_nomouth.png':'isya_head.png');
+    f.innerHTML=m==='think'?`<path d="M${mx-7} ${my+1}q7 4.5 14 0" fill="none" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`
+      :m==='sad'?`<path d="M${mx-8} ${my+4}q8-7 16 0" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linecap="round"/>`:'';
   }
   frame(now){
     const sp=SPEC[this.sign]||SPEC.wave,still=!this.anim||reduce();
