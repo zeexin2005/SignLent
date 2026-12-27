@@ -555,7 +555,7 @@ function fingerShape(pts,ws){
 // fingers: [chain, half-widths at each joint]
 const FDEF=[[[1,2,3,4],[10.5,9.4,8.2,7.4]],[[5,6,7,8],[7.6,7.2,6.6,6.2]],[[9,10,11,12],[7.8,7.4,6.8,6.4]],[[13,14,15,16],[7.4,7,6.4,6]],[[17,18,19,20],[6.6,6.1,5.6,5.2]]];
 // shoulders on screen: the avatar's right hand is on the viewer's left
-const SHOULDER={R:[76,183],L:[164,183]};
+const SHOULDER={R:[67,186],L:[173,186]};
 // the head is the artwork from the character sheet; positions below are in the avatar's coordinates
 const WAVE=[[0,0,0],[.15,-.07,-.02],[.27,-.17,-.03],[.36,-.29,-.03],[.42,-.39,-.03],[.15,-.42,0],[.19,-.62,0],[.22,-.75,0],[.24,-.86,0],[.03,-.45,0],[.04,-.67,0],[.05,-.81,0],[.06,-.93,0],[-.09,-.42,0],[-.12,-.62,0],[-.14,-.75,0],[-.16,-.85,0],[-.19,-.36,0],[-.25,-.51,0],[-.29,-.61,0],[-.32,-.70,0]];
 const REST={R:KF.demam.R,L:KF.demam.R.map(p=>[-p[0],p[1],p[2]])};
@@ -565,7 +565,7 @@ function elbowOf(S,W,a,b){
   const d=sub(W,S),D=Math.hypot(d[0],d[1]);
   if(D>=a+b-.5)return add(S,mul(d,a/(a+b)));
   const x=(a*a-b*b+D*D)/(2*D),h=Math.sqrt(Math.max(0,a*a-x*x)),u=nrm(d),q=perp(u),base=add(S,mul(u,x));
-  const e1=add(base,mul(q,h)),e2=add(base,mul(q,-h)),out=S[0]<120?-1:1,score=e=>e[1]+(e[0]-120)*out*.6;
+  const e1=add(base,mul(q,h)),e2=add(base,mul(q,-h)),out=S[0]<120?-1:1,score=e=>e[1]*.4+(e[0]-120)*out;
   return score(e1)>score(e2)?e1:e2;
 }
 class Isya{
@@ -584,7 +584,7 @@ class Isya{
 <path d="M48 264C50 228 54 198 72 178C80 170 88 164 99 161H141C152 164 160 170 168 178C186 198 190 228 192 264" fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linejoin="round"/>
 <path d="M99 161q21 15 42 0" fill="none" stroke="${C_D}" stroke-width="6.5" stroke-linecap="round"/><path d="M99 161q21 15 42 0" fill="none" stroke="${LINE}" stroke-width="1.6" opacity=".6"/>
 <image href="isya_logo.png" x="103" y="180" width="34" height="31.8"/>`;
-    svg.append(torso);
+    this.sleeves=el('g');svg.append(this.sleeves,torso);
     this.hands=el('g',{class:'hands'});svg.append(this.hands);
     box.replaceChildren(svg);
     this.setSign(sign);this.setMood(mood);avatars.add(this);this.frame(performance.now());kick();
@@ -593,16 +593,16 @@ class Isya{
     this.sign=KF[sign]||sign==='wave'?sign:'wave';
     // wave shows the palm: the forehead keyframe turned round
     let kf=sign==='wave'?{R:WAVE}:KF[sign];const id=this.gid;
-    this.hands.replaceChildren();
+    this.hands.replaceChildren();this.sleeves.replaceChildren();
     const sides=Object.keys(kf),front=(SPEC[sign]||{}).front||'R';sides.sort((a,b)=>(a===front)-(b===front));
     // a one-hand sign keeps the other arm relaxed at the side, drawn first
     if(sides.length===1){const o=sides[0]==='R'?'L':'R';sides.unshift(o);kf={...kf,[o]:null}}
     this.H=null;
     this.H=sides.map(side=>{
       const g=el('g'),arm=el('g'),hand=el('g');
-      const armO=el('path',{fill:'none',stroke:LINE,'stroke-linecap':'round','stroke-linejoin':'round'}),armF=el('path',{fill:'none',stroke:SKIN_F,'stroke-linecap':'round','stroke-linejoin':'round'});
-      const slO=el('path',{fill:'none',stroke:LINE,'stroke-linecap':'round',mask:'url(#'+id+'m)'}),slF=el('path',{fill:'none',stroke:C_W,'stroke-linecap':'round'}),slB=el('path',{fill:'none',stroke:C_M,'stroke-linecap':'butt'});
-      const slBO=el('path',{fill:'none',stroke:LINE,'stroke-linecap':'butt',mask:'url(#'+id+'m)'});arm.append(armO,armF,slO,slF,slBO,slB);
+      const armO=el('path',{fill:'none',stroke:LINE,'stroke-linecap':'butt','stroke-linejoin':'round'}),armF=el('path',{fill:'none',stroke:SKIN_F,'stroke-linecap':'butt','stroke-linejoin':'round'});
+      const slO=el('path',{fill:'none',stroke:LINE,'stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}),slF=el('path',{fill:C_W}),slB=el('path',{fill:C_M});
+      const slBO=el('path',{fill:'none',stroke:LINE,'stroke-width':2.6,'stroke-linecap':'round'});arm.append(armO,armF);const sl=el('g');sl.append(slF,slB,slBO,slO);this.sleeves.append(sl);
       const palm=el('path',{stroke:SKIN_LINE,'stroke-width':3,'stroke-linejoin':'round'});
       const lines=el('path',{fill:'none',stroke:SKIN_LINE,'stroke-width':1.7,opacity:.32,'stroke-linecap':'round'});
       const fingers=FDEF.map(()=>{const fg=el('g'),body=el('path',{stroke:SKIN_LINE,'stroke-width':3,'stroke-linejoin':'round'}),crease=el('path',{fill:'none',stroke:SKIN_LINE,'stroke-width':1.1,opacity:.45,'stroke-linecap':'round'}),nail=el('ellipse',{fill:'#FFE1DA',stroke:SKIN_LINE,'stroke-width':.9});fg.append(body,crease,nail);return {fg,body,crease,nail}});
@@ -626,18 +626,21 @@ class Isya{
     for(const h of this.H){
       const size=sp.size||(this.sign==='waktu'?78:this.sign==='saya'?80:88),sc=size/88;
       const key=h.idle?null:place(h.pts,sp.at[h.side]||Object.values(sp.at)[0],sp.ref,size,sp.rot?sp.rot[h.side]:rot);
-      const rest=place(REST[h.side],h.side==='R'?[56,300]:[184,300],'palm',46,0),kk=h.idle?0:k;
+      const rest=place(REST[h.side],h.side==='R'?[42,302]:[198,302],'palm',46,0),kk=h.idle?0:k;
       const P=h.idle?rest:key.map((p,i)=>[rest[i][0]+(p[0]-rest[i][0])*kk,rest[i][1]+(p[1]-rest[i][1])*kk,p[2]]);
       const Q=P.map(p=>[p[0],p[1]]),hs=Math.max(.55,Math.hypot(Q[9][0]-Q[0][0],Q[9][1]-Q[0][1])/(size*.45))*sc;
       // arm: shoulder, elbow, wrist, with a short T-shirt sleeve
       const S=SHOULDER[(sp.arm&&sp.arm[h.side])||h.side],aw=9.5*sc,E=elbowOf(S,Q[0],60,62),Cc=sub(mul(E,2),mul(add(S,Q[0]),.5));
-      const armD=`M${fx(S)}Q${fx(Cc)} ${fx(Q[0])}`;
+      // short sleeve behind the shirt: the shirt's own outline is the armhole seam; the arm starts at the cuff
+      const sw=14.5*sc,u=nrm(sub(E,S)),q=perp(u),sE=add(S,mul(sub(E,S),.5)),A1=add(S,mul(q,sw*1.12)),A2=add(S,mul(q,-sw*1.12)),At=add(S,mul(u,-sw*.9)),B1=add(sE,mul(q,sw*.92)),B2=add(sE,mul(q,-sw*.92)),Bt=add(sE,mul(u,sw*.3));
+      const lerp=(a,b,t)=>add(a,mul(sub(b,a),t)),C1=lerp(A1,B1,.68),C2=lerp(A2,B2,.68);
+      const slD=`M${fx(A1)}L${fx(B1)}Q${fx(Bt)} ${fx(B2)}L${fx(A2)}Q${fx(add(At,mul(q,-sw*1.1)))} ${fx(At)}Q${fx(add(At,mul(q,sw*1.1)))} ${fx(A1)}Z`;
+      h.slF.setAttribute('d',slD);h.slO.setAttribute('d',slD);
+      h.slB.setAttribute('d',`M${fx(C1)}L${fx(B1)}Q${fx(Bt)} ${fx(B2)}L${fx(C2)}Z`);
+      h.slBO.setAttribute('d',`M${fx(C1)}L${fx(C2)}`);
+      const a0=add(sE,mul(u,1)),Ca=sub(mul(E,2),mul(add(a0,Q[0]),.5)),armD=`M${fx(a0)}Q${fx(Ca)} ${fx(Q[0])}`;
       h.armO.setAttribute('d',armD);h.armO.setAttribute('stroke-width',(2*aw+5.6).toFixed(1));
       h.armF.setAttribute('d',armD);h.armF.setAttribute('stroke-width',(2*aw).toFixed(1));
-      const sw=13.5*sc,S0=add(S,[S[0]<120?6:-6,5]),sE=add(S,mul(sub(E,S),.46)),sB=add(S,mul(sub(E,S),.34));
-      h.slO.setAttribute('d',`M${fx(S0)}L${fx(sE)}`);h.slO.setAttribute('stroke-width',(2*sw+5.6).toFixed(1));
-      h.slF.setAttribute('d',`M${fx(S0)}L${fx(sE)}`);h.slF.setAttribute('stroke-width',(2*sw).toFixed(1));
-      const bD=`M${fx(sB)}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55)))}`;h.slB.setAttribute('d',bD);h.slB.setAttribute('stroke-width',(2*sw-1).toFixed(1));h.slBO.setAttribute('d',`M${fx(add(sB,mul(nrm(sub(E,S)),-1.6)))}L${fx(add(sE,mul(nrm(sub(E,S)),sw*.55+1.6)))}`);h.slBO.setAttribute('stroke-width',(2*sw+5.6).toFixed(1));
       // which side of the hand faces the viewer, from the winding of index-wrist-pinky
       const v5=sub(Q[5],Q[0]),v17=sub(Q[17],Q[0]),cr=v5[0]*v17[1]-v5[1]*v17[0],palmSide=sp.palm!=null&&!h.idle?sp.palm:(h.side==='R'?cr>0:cr<0);
       // palm: rounded outline through the wrist, thumb base and knuckles
@@ -646,7 +649,7 @@ class Isya{
       const out=(p,f)=>add(c,mul(sub(p,c),f));
       const wristA=add(add(Q[0],mul(away,-1)),mul(side,ww)),wristB=add(add(Q[0],mul(away,-1)),mul(side,-ww));
       const tSide=Math.sign((Q[1][0]-Q[0][0])*side[0]+(Q[1][1]-Q[0][1])*side[1])||1;
-      const ring=[tSide>0?wristA:wristB,out(Q[1],1.04),out(Q[2],1.02),out(Q[5],1.06),out(Q[9],1.05),out(Q[13],1.05),out(Q[17],1.08),tSide>0?wristB:wristA];
+      const kn=j=>add(lerp(Q[j],Q[j+1],.32),mul(sub(lerp(Q[j],Q[j+1],.32),c),.04));const ring=[tSide>0?wristA:wristB,out(Q[1],1.04),out(Q[2],1.02),kn(5),kn(9),kn(13),kn(17),tSide>0?wristB:wristA];
       const palmD=closedCurve(ring);
       // depth: fingers farther than the palm go behind it, nearer ones in front; farthest first
       const pz=[0,5,9,13,17].reduce((a,j)=>a+P[j][2],0)/5;
@@ -664,7 +667,7 @@ class Isya{
       const line=(f)=>{const tip=Q[FDEF[f.i][0][3]],bent=inPalm(tip);return `<path d="${fd[f.i]}" ${thin}${bent?'':` mask="url(#${mid})"`}/>`};
       for(const f of back)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/>`+line(f);
       s+=`<path d="${palmD}" fill="${SKIN_F}"/>`;
-      if(palmSide){const m2=add(mul(Q[17],.5),mul(Q[0],.5));s+=`<path d="M${fx(out(Q[2],.82))}Q${fx(c)} ${fx(m2)}" fill="none" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round" opacity=".22"/>`}
+      // no palm crease: the hand stays one clean shape
       for(const f of fwd)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/>`+line(f);
       h.hand.innerHTML=s;
     }
