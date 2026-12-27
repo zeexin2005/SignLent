@@ -654,13 +654,18 @@ class Isya{
       const back=fz.filter(f=>f.z>pz+.025).sort((a,b)=>b.z-a.z),fwd=fz.filter(f=>f.z<=pz+.025).sort((a,b)=>b.z-a.z);
       const fd=FDEF.map(([ch,ws])=>fingerShape(ch.map(j=>Q[j]),ws.map(v=>v*hs)));
       // cartoon style of the character sheet: one bold outline round the whole hand, thin lines between parts
-      const ow=(5.6*Math.min(1.1,Math.max(.8,hs))).toFixed(1),thin=`fill="none" stroke="${LINE}" stroke-width="1.9" stroke-linejoin="round"`;
-      let s=`<g fill="${LINE}" stroke="${LINE}" stroke-width="${ow}" stroke-linejoin="round"><path d="${palmD}"/>${fd.map(d=>`<path d="${d}"/>`).join('')}</g>`;
-      for(const f of back)s+=`<path d="${fd[f.i]}" fill="#F6D6C2"/><path d="${fd[f.i]}" ${thin}/>`;
-      s+=`<path d="${palmD}" fill="${SKIN_F}"/>`+(back.length?`<path d="${palmD}" ${thin}/>`:'');
-      if(palmSide){const m2=add(mul(Q[17],.5),mul(Q[0],.5));s+=`<path d="M${fx(out(Q[2],.86))}Q${fx(c)} ${fx(m2)}" fill="none" stroke="${LINE}" stroke-width="1.7" stroke-linecap="round" opacity=".28"/>`}
-      else{let d='';for(const j of [9,13]){const kn=out(Q[j],.82),q=mul(perp(nrm(sub(Q[j+1],Q[j]))),2.6*hs);d+=`M${fx(add(kn,q))}L${fx(sub(kn,q))}`}s+=`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round" opacity=".25"/>`}
-      for(const f of fwd)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/><path d="${fd[f.i]}" ${thin}/>`;
+      const ow=(5.6*Math.min(1.1,Math.max(.8,hs))).toFixed(1),thin=`fill="none" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
+      // one piece, like the character sheet: a single fill and a bold outline round the whole hand.
+      // Thin lines only where fingers touch each other, or where a bent finger lies over the palm.
+      const inPalm=pt=>{let k=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)k=!k}return k};
+      const mid=`${this.gid}${h.side}o`;
+      let s=`<defs><mask id="${mid}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="380" height="400"><rect x="-60" y="-60" width="380" height="400" fill="#fff"/><path d="${palmD}" fill="#000" stroke="#000" stroke-width="3"/></mask></defs>`;
+      s+=`<g fill="${LINE}" stroke="${LINE}" stroke-width="${ow}" stroke-linejoin="round"><path d="${palmD}"/>${fd.map(d=>`<path d="${d}"/>`).join('')}</g>`;
+      const line=(f)=>{const tip=Q[FDEF[f.i][0][3]],bent=inPalm(tip);return `<path d="${fd[f.i]}" ${thin}${bent?'':` mask="url(#${mid})"`}/>`};
+      for(const f of back)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/>`+line(f);
+      s+=`<path d="${palmD}" fill="${SKIN_F}"/>`;
+      if(palmSide){const m2=add(mul(Q[17],.5),mul(Q[0],.5));s+=`<path d="M${fx(out(Q[2],.82))}Q${fx(c)} ${fx(m2)}" fill="none" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round" opacity=".22"/>`}
+      for(const f of fwd)s+=`<path d="${fd[f.i]}" fill="${SKIN_F}"/>`+line(f);
       h.hand.innerHTML=s;
     }
     const tilt=(sp.roll||0)*k*(st.left?-1:1),nod=(sp.pitch||0)*k*26;
