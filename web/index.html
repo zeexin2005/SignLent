@@ -375,11 +375,11 @@ details{margin-top:12px;color:var(--mute)}details summary{cursor:pointer;font-we
       <div>
         <div class="panel2" data-part="record">
           <h2 data-t="recT">Rakam contoh</h2>
-          <div class="fld"><span data-t="recQuick">Taip perkataan baharu untuk dilatih</span><div style="display:flex;gap:8px"><input id="quickWord" placeholder="terima kasih" style="flex:1"><button class="btn" id="quickAdd" data-t="recAdd">Tambah</button></div><div style="display:flex;gap:8px;margin-top:8px"><input id="quickEn" placeholder="English" style="flex:1" aria-label="English"><input id="quickZh" placeholder="华语" style="flex:1" aria-label="华语"></div><span class="small" data-t="recQuickTr">English dan 华语 boleh dikosongkan; perkataan biasa diisi sendiri.</span></div><div class="fld"><span data-t="recSign">Isyarat</span><select id="recSign"></select></div>
+          <div class="fld"><span data-t="recQuick">Taip perkataan baharu untuk dilatih</span><div style="display:flex;gap:8px"><input id="quickWord" placeholder="terima kasih" style="flex:1"><button class="btn" id="quickAdd" data-t="recAdd">Tambah</button></div><div style="display:flex;gap:8px;margin-top:8px"><input id="quickEn" placeholder="English" style="flex:1" aria-label="English"><input id="quickZh" placeholder="华语" style="flex:1" aria-label="华语"></div><span class="small" data-t="recQuickTr">English dan 华语 boleh dikosongkan; perkataan biasa diisi sendiri.</span><p id="quickMsg" role="status" style="margin:8px 0 0;font-weight:800;color:var(--acc)"></p></div><div class="fld"><span data-t="recSign">Isyarat</span><select id="recSign"></select></div>
           <div class="stage" id="rStage"><video id="rVid" playsinline muted hidden></video><canvas id="rOv"></canvas><div class="msg" id="rMsg"><div data-t="recIdle">Buka kamera, kemudian tekan Rakam. Hanya titik tangan disimpan, bukan video.</div></div></div>
           <div class="load"><i id="rBar"></i></div>
           <div class="small" id="rTxt"></div>
-          <div class="ctrl"><button class="btn" id="rCam" data-t="camOn">Buka kamera</button><button class="btn alt" id="rRec" disabled data-t="recGo">Rakam 50</button></div>
+          <div class="ctrl"><button class="btn" id="rCam" data-t="camOn">Buka kamera</button><button class="btn alt" id="rRec" disabled data-t="recGo">Mula rakam</button><label class="btn alt" style="cursor:pointer"><span data-t="recUp">Muat naik video</span><input type="file" id="rFile" accept="video/*" hidden></label></div>
         </div>
         <div class="panel2" data-part="train">
           <h2 data-t="trT">Latih AI</h2>
@@ -814,6 +814,43 @@ function feats(res){
   const slot={Left:null,Right:null};L.forEach((l,i)=>{const side=H[i]?.[0]?.categoryName;if(side in slot&&!slot[side])slot[side]=handVec(l)});
   const z=new Array(63).fill(0);return [...(slot.Left||z),...(slot.Right||z),slot.Left?1:0,slot.Right?1:0];
 }
+// ---------- motion: a sign is judged over the last 1.2 s, as 8 evenly spaced frames ----------
+// each frame: the two hand shapes (128 numbers), the path of each wrist scaled to the clip's own size (4), and how much each hand moves (2),
+// so a small and a large version of the same movement look alike, and a hand held still reads as still
+const SEQ_T=8,SEQ_WIN=1200,FF=134,SEQ_D=SEQ_T*FF;
+function frameOf(res,t){
+  const f=feats(res);if(!f)return null;const L=res.landmarks,H=res.handedness||res.handednesses||[],pos={Left:null,Right:null};
+  L.forEach((l,i)=>{const s=H[i]?.[0]?.categoryName;if(s in pos&&!pos[s])pos[s]=[l[0].x,l[0].y]});
+  return {t,f,pL:pos.Left,pR:pos.Right};
+}
+function clipVec(frames,t1=frames[frames.length-1].t){
+  const t0=t1-SEQ_WIN,x=new Float32Array(SEQ_D),pick=[];
+  for(let k=0;k<SEQ_T;k++){const tt=t0+SEQ_WIN*k/(SEQ_T-1);let best=frames[0],bd=Infinity;for(const fr of frames){const d=Math.abs(fr.t-tt);if(d<bd){bd=d;best=fr}}pick.push(best)}
+  const mean=s=>{let n=0,a=0,b=0;for(const p of pick){const q=p[s];if(q){a+=q[0];b+=q[1];n++}}return n?[a/n,b/n]:null};
+  pick.forEach((p,k)=>x.set(p.f,k*FF));
+  [['pL',128,132],['pR',130,133]].forEach(([s,oi,oa])=>{const m=mean(s);if(!m)return;let e=0,n=0;const d=pick.map(p=>p[s]?[p[s][0]-m[0],p[s][1]-m[1]]:null);
+    d.forEach(q=>{if(q){e+=q[0]*q[0]+q[1]*q[1];n++}});const amp=Math.sqrt(e/Math.max(1,n)),a=Math.max(0,Math.min(1.5,(amp-.012)/.04)),sc=1/Math.max(amp,.03);
+    d.forEach((q,k)=>{const o=k*FF;x[o+oa]=a;if(q&&a>0){x[o+oi]=q[0]*sc;x[o+oi+1]=q[1]*sc}})});
+  return x;
+}
+function stillVec(f){const x=new Float32Array(SEQ_D);for(let k=0;k<SEQ_T;k++)x.set(f,k*FF);return x}
+// a recording becomes many overlapping windows, wherever the hands stay in view
+function cutClips(frames,step=300){
+  const out=[];if(frames.length<SEQ_T)return out;const tEnd=frames[frames.length-1].t;
+  for(let te=frames[0].t+SEQ_WIN;te<=tEnd+1;te+=step){
+    const w=frames.filter(fr=>fr.t>te-SEQ_WIN-1&&fr.t<=te+1);if(w.length<SEQ_T||w[0].t>te-SEQ_WIN*.8||w[w.length-1].t<te-200)continue;
+    let gap=0;for(let i=1;i<w.length;i++)gap=Math.max(gap,w[i].t-w[i-1].t);if(gap>400)continue;
+    out.push(clipVec(w,te));
+  }
+  return out;
+}
+// left and right swapped, so the AI accepts either hand as the main hand
+function mirrorVec(x){
+  const y=new Float32Array(x.length);
+  for(let o=0;o<x.length;o+=FF){for(let i=0;i<63;i++){const s=i%3===0?-1:1;y[o+i]=s*x[o+63+i];y[o+63+i]=s*x[o+i]}y[o+126]=x[o+127];y[o+127]=x[o+126];y[o+128]=-x[o+130];y[o+129]=x[o+131];y[o+130]=-x[o+128];y[o+131]=x[o+129];y[o+132]=x[o+133];y[o+133]=x[o+132]}
+  return y;
+}
+let seqBuf=[];
 function predict(x){let h=x;NET.layers.forEach((L,li)=>{const W=L.W,out=L.b.slice();for(let i=0;i<h.length;i++){const v=h[i];if(v){const r=W[i];for(let j=0;j<out.length;j++)out[j]+=v*r[j]}}h=li<NET.layers.length-1?out.map(v=>v>0?v:0):out});const m=Math.max(...h),e=h.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s)}
 const flipOn=()=>$('flip').checked;
 function toWork(src,w,h){const sc=Math.min(1,480/w);work.width=Math.round(w*sc);work.height=Math.round(h*sc);wctx.save();if(flipOn()){wctx.translate(work.width,0);wctx.scale(-1,1)}wctx.drawImage(src,0,0,work.width,work.height);wctx.restore();return work}
@@ -848,8 +885,11 @@ function loop(){
   drawHands(res,true,v.videoWidth,v.videoHeight);
   const f=feats(res);
   if(held>=9999){return}
-  if(!f){hist=[];held=0;ring(null);say('cNoHand','sad');showBars(null);return}
-  hist.push(predict(f));if(hist.length>8)hist.shift();
+  if(!f){hist=[];seqBuf=[];held=0;ring(null);say('cNoHand','sad');showBars(null);return}
+  let pr;
+  if(NET.kind==='seq'){seqBuf.push(frameOf(res,now));while(seqBuf.length&&seqBuf[0].t<now-SEQ_WIN-200)seqBuf.shift();
+    if(seqBuf[0].t>now-SEQ_WIN*.7){say('cHold','think');return}pr=predict(clipVec(seqBuf,now))}else pr=predict(f);
+  hist.push(pr);if(hist.length>8)hist.shift();
   const avg=hist[0].map((_,j)=>hist.reduce((a,h)=>a+h[j],0)/hist.length);showBars(avg);
   const ti=NET.labels.indexOf(target),top=avg.indexOf(Math.max(...avg));
   if(ti<0){held=0;ring(null);say('notTrained','sad');return}
@@ -862,7 +902,7 @@ async function startCam(){
     stream=s;const v=$('vid');v.srcObject=s;v.hidden=false;$('photo').hidden=true;$('stageMsg').hidden=true;await v.play();
     renderPractice();await loadAI();
     if(mode!=='VIDEO'){await lm.setOptions({runningMode:'VIDEO'});mode='VIDEO'}
-    held=0;hist=[];cancelAnimationFrame(raf);loop();track(target,'try');
+    held=0;hist=[];seqBuf=[];cancelAnimationFrame(raf);loop();track(target,'try');
   }catch(e){
     stopCam();const m=$('stageMsg');m.hidden=false;
     const n=e?.name;m.lastElementChild.textContent=t(['NotAllowedError','SecurityError','NotReadableError'].includes(n)?'camDenied':['NotFoundError','OverconstrainedError'].includes(n)||!navigator.mediaDevices?'noCam':'aiFail');
@@ -879,7 +919,7 @@ async function checkPhoto(file){
   drawHands(res,false,img.naturalWidth,img.naturalHeight);
   const f=feats(res);
   if(!f){say('cPhotoNo','sad');showBars(null);return}
-  track(target,'try');const p=predict(f);showBars(p);
+  track(target,'try');const p=predict(NET.kind==='seq'?stillVec(f):f);showBars(p);
   const ti=NET.labels.indexOf(target),top=p.indexOf(Math.max(...p));if(ti<0){say('notTrained','sad');return}
   if(top===ti&&p[ti]>=.6){held=9999;success()}else say('cSees','normal',nameOf(top));
 }
@@ -904,7 +944,7 @@ Object.assign(S,{
  aRegGo:['Daftar','Sign up','注册'],aPwTip:['Sekurang-kurangnya 6 aksara. Jangan guna kata laluan laman lain.','At least 6 characters. Don’t reuse a password from another site.','至少 6 个字符，不要用其他网站的密码。'],aNeedName:['Isi nama anda.','Fill in your name.','请填写名字。'],aBadUser:['Nama pengguna: 3–20 huruf kecil, nombor, _ atau .','Username: 3–20 lowercase letters, digits, _ or .','用户名：3–20 个小写字母、数字、_ 或 .'],aShort:['Kata laluan terlalu pendek.','Password is too short.','密码太短。'],aMismatch:['Kata laluan tidak sama.','Passwords don’t match.','两次密码不一样。'],
  aWrong:['Nama pengguna atau kata laluan salah.','Wrong username or password.','用户名或密码错误。'],aForgot:['Lupa kata laluan? Minta pentadbir menetapkan semula, kemudian daftar sekali lagi.','Forgot your password? Ask the admin to reset it, then sign up again.','忘记密码？请管理员重设，再重新注册。'],
  aNoReg:['Untuk mendaftar akaun, minta pentadbir menjemput anda sebagai Editor dahulu. Anda masih boleh belajar sebagai tetamu.','To create an account, ask the admin to invite you as an Editor first. You can still learn as a guest.','要注册帐号，请先请管理员邀请你为编辑者。你也可以先以访客身份学习。'],aGuest:['Belajar sebagai tetamu','Learn as a guest','以访客身份学习'],
- resetPw:['Tetap semula kata laluan','Reset password','重设密码'],thUser:['Pengguna','Username','用户名'],logout:['Log keluar','Log out','登出'],gBye:['Anda telah log keluar dari SignLent. Kemajuan anda selamat dalam akaun.','You’ve logged out of SignLent. Your progress is safe in your account.','你已登出 SignLent，进度安全保存在帐号里。'],gFull:['Untuk log keluar sepenuhnya atau tukar akaun, log keluar dari Claude di claude.ai.','To sign out completely or switch accounts, sign out of Claude on claude.ai.','如要完全登出或切换帐号，请到 claude.ai 登出 Claude。'],gAcct:['Akaun Claude','Claude account','Claude 帐号'],gBack:['Masuk semula','Enter again','重新进入'],recQuick:['Taip perkataan baharu untuk dilatih','Type a new word to train','输入要训练的新单词'],recAdd:['Tambah','Add','新增'],recQuickTr:['English dan 华语 boleh dikosongkan; perkataan biasa diisi sendiri.','English and 华语 are optional; common words fill in by themselves.','English 和华语可以不填，常见单词会自动填好。'],recAdded:['“{w}” ditambah. Buka kamera dan tekan Rakam.','“{w}” added. Open the camera and press Record.','已新增「{w}」。打开摄像头，按录制。'],recExists:['Perkataan ini sudah ada.','This word already exists.','这个单词已经有了。'],
+ resetPw:['Tetap semula kata laluan','Reset password','重设密码'],thUser:['Pengguna','Username','用户名'],logout:['Log keluar','Log out','登出'],gBye:['Anda telah log keluar dari SignLent. Kemajuan anda selamat dalam akaun.','You’ve logged out of SignLent. Your progress is safe in your account.','你已登出 SignLent，进度安全保存在帐号里。'],gFull:['Untuk log keluar sepenuhnya atau tukar akaun, log keluar dari Claude di claude.ai.','To sign out completely or switch accounts, sign out of Claude on claude.ai.','如要完全登出或切换帐号，请到 claude.ai 登出 Claude。'],gAcct:['Akaun Claude','Claude account','Claude 帐号'],gBack:['Masuk semula','Enter again','重新进入'],recQuick:['Taip perkataan baharu untuk dilatih','Type a new word to train','输入要训练的新单词'],recAdd:['Tambah','Add','新增'],recQuickTr:['English dan 华语 boleh dikosongkan; perkataan biasa diisi sendiri.','English and 华语 are optional; common words fill in by themselves.','English 和华语可以不填，常见单词会自动填好。'],recAdded:['“{w}” ditambah. Buka kamera dan tekan Mula rakam, atau muat naik video.','“{w}” added. Open the camera and press Start recording, or upload a video.','已新增「{w}」。打开摄像头按「开始录制」，或上传影片。'],recExists:['“{w}” sudah ada, dan sudah dipilih di bawah. Terus rakam atau muat naik video.','“{w}” already exists and is now selected below. Go ahead and record or upload a video.','已经有「{w}」了，已帮你在下面选好，可以直接录制或上传影片。'],
  nStudio:['Studio','Studio','工作台'],nAdmin:['Pentadbir','Admin','管理'],
  rLearner:['Pelajar','Learner','学员'],rTeacher:['Guru','Teacher','老师'],rAdmin:['Pentadbir','Admin','管理员'],
  signedAs:['Log masuk sebagai','Signed in as','已登录：'],syncOn:['Kemajuan disimpan dalam akaun anda.','Progress is saved to your account.','进度已保存到你的帐号。'],
@@ -916,9 +956,9 @@ Object.assign(S,{
  stNew:['+ Isyarat baharu','+ New sign','+ 新手语'],thSign:['Isyarat','Sign','手语'],thSamples:['Contoh','Samples','样本'],thPeople:['Orang','People','人数'],thAI:['AI','AI','AI'],thPub:['Diterbitkan','Published','已发布'],
  builtIn:['Asal','Built-in','内置'],inModel:['Dalam model','In model','已学会'],notInModel:['Belum dilatih','Not trained','未训练'],pubOn:['Terbit','Published','已发布'],pubOff:['Draf','Draft','草稿'],
  edit:['Ubah','Edit','编辑'],del:['Padam','Delete','删除'],delAsk:['Tekan lagi untuk padam','Tap again to delete','再按一次删除'],publish:['Terbitkan','Publish','发布'],unpublish:['Jadikan draf','Unpublish','取消发布'],
- recT:['Rakam contoh','Record examples','录入样本'],recSign:['Isyarat','Sign','手语'],recIdle:['Buka kamera, kemudian tekan Rakam. Hanya titik tangan disimpan, bukan video.','Open the camera, then press Record. Only hand points are saved, not video.','打开摄像头，再按录制。只保存手部关键点，不保存视频。'],
- recGo:['Rakam 50','Record 50','录制 50 个'],recCount:['{n} contoh daripada anda · {t} jumlah','{n} samples from you · {t} total','你录了 {n} 个 · 共 {t} 个'],recSaved:['Disimpan.','Saved.','已保存。'],recShow:['Tunjukkan tangan…','Show your hand…','请伸出手…'],recTip:['Ubah sedikit jarak dan sudut antara pusingan. Cuba sekurang-kurangnya 3 orang setiap isyarat.','Change distance and angle a little between rounds. Aim for at least 3 people per sign.','每轮之间稍微改变距离和角度。每个手语最好有 3 个人以上录。'],
- trT:['Latih AI','Train the AI','训练 AI'],trP:['Latih semula dengan 10 isyarat asal dan semua contoh rakaman. Model baharu terus digunakan oleh pelajar.','Retrain with the 10 original signs plus every recorded sample. The new model goes live for learners straight away.','用原本 10 个手语加上所有录入的样本重新训练。新模型会直接给学员使用。'],
+ recT:['Rakam contoh','Record examples','录入样本'],recSign:['Isyarat','Sign','手语'],recIdle:['Buka kamera dan tekan Mula rakam, kemudian buat isyarat beberapa kali (10–20 saat). Atau muat naik video. Hanya titik tangan disimpan, bukan video.','Open the camera and press Start recording, then do the sign a few times (10–20 seconds). Or upload a video. Only hand points are saved, not the video.','打开摄像头按「开始录制」，把手语做几次（10–20 秒）。也可以上传影片。只保存手部关键点，不保存影片。'],
+ recGo:['Mula rakam','Start recording','开始录制'],recStop:['Berhenti dan simpan','Stop and save','停止并保存'],recUp:['Muat naik video','Upload video','上传影片'],recSecs:['Merakam… {s} s. Buat isyarat beberapa kali.','Recording… {s} s. Do the sign a few times.','录制中… {s} 秒，把这个手语做几次。'],recShort:['Terlalu pendek. Rakam sekurang-kurangnya 3 saat dengan tangan kelihatan.','Too short. Record at least 3 seconds with your hands in view.','太短了。请录至少 3 秒，手要在画面里。'],clipSaved:['{n} klip gerakan disimpan.','{n} motion clips saved.','已保存 {n} 段动作。'],vidRead:['Membaca video… {a} / {b} s','Reading the video… {a} / {b} s','正在读取影片… {a} / {b} 秒'],vidNone:['Tiada tangan dijumpai dalam video ini.','No hands were found in this video.','这段影片里找不到手。'],vidBad:['Video ini tidak dapat dibuka. Cuba MP4 atau MOV.','This video can’t be opened. Try MP4 or MOV.','这段影片打不开，请试 MP4 或 MOV。'],recCount:['{n} contoh daripada anda · {t} jumlah','{n} samples from you · {t} total','你录了 {n} 个 · 共 {t} 个'],recSaved:['Disimpan.','Saved.','已保存。'],recShow:['Tunjukkan tangan…','Show your hand…','请伸出手…'],recTip:['Ubah sedikit jarak dan sudut antara pusingan. Cuba sekurang-kurangnya 3 orang setiap isyarat.','Change distance and angle a little between rounds. Aim for at least 3 people per sign.','每轮之间稍微改变距离和角度。每个手语最好有 3 个人以上录。'],
+ trT:['Latih AI','Train the AI','训练 AI'],trP:['Latih semula dengan 10 isyarat asal dan semua klip rakaman. AI kini menilai gerakan selama 1.2 saat, bukan satu gambar sahaja. Model baharu terus digunakan oleh pelajar.','Retrain with the 10 original signs plus every recorded clip. The AI now judges 1.2 seconds of movement, not a single picture. The new model goes live for learners straight away.','用原本 10 个手语和所有录入的片段重新训练。AI 现在看 1.2 秒的动作，不只是一个画面。新模型会马上给学员使用。'],
  trGo:['Latih sekarang','Train now','开始训练'],trLoad:['Memuat data…','Loading data…','正在加载数据…'],trEpoch:['Latihan {e}/{n}…','Training {e}/{n}…','训练中 {e}/{n}…'],trDone:['Siap! Ketepatan ujian {a}. Model baharu kini digunakan.','Done! Test accuracy {a}. The new model is now live.','完成！测试准确率 {a}。新模型已经上线。'],
  trNeed:['Perlu sekurang-kurangnya 20 contoh untuk setiap isyarat baharu.','Each new sign needs at least 20 samples.','每个新手语至少需要 20 个样本。'],trWeak:['Paling banyak salah:','Most mistakes:','最常认错：'],trTestOn:['Ujian pada orang yang tidak dilatih: {s}','Tested on people left out of training: {s}','用没参与训练的人测试：{s}'],
  fT:['Isyarat baharu','New sign','新手语'],fBm:['Nama (BM)','Name (Malay)','名称（马来文）'],fEn:['Nama (English)','Name (English)','名称（英文）'],fZh:['Nama (中文)','Name (Chinese)','名称（中文）'],fCat:['Kategori','Category','类别'],fLoc:['Kedudukan tangan (untuk Isya)','Hand position (for Isya)','手的位置（给 Isya 用）'],
@@ -1116,7 +1156,9 @@ async function renderGate(){
 
 // ---------- the network: weights as 2D arrays, from weights.json or a saved model ----------
 let baseNet=null;
-function netFrom(m){const sz=m.sizes,layers=[];for(let l=0;l<sz.length-1;l++){const W=fb64(m.W[l]),b=Array.from(fb64(m.B[l]));const rows=[];for(let i=0;i<sz[l];i++)rows.push(Array.from(W.subarray(i*sz[l+1],(i+1)*sz[l+1])));layers.push({W:rows,b})}return {labels:m.labels,layers,custom:true}}
+const q8=a=>{let s=0;for(const v of a)s=Math.max(s,Math.abs(v));s=s/127||1;const q=new Int8Array(a.length);for(let i=0;i<a.length;i++)q[i]=Math.round(a[i]/s);let bin='';for(let i=0;i<q.length;i+=8192)bin+=String.fromCharCode.apply(null,new Uint8Array(q.buffer,i,Math.min(8192,q.length-i)));return {q:btoa(bin),s}};
+const dq8=o=>{const b=Uint8Array.from(atob(o.q),c=>c.charCodeAt(0)),q=new Int8Array(b.buffer),a=new Float32Array(q.length);for(let i=0;i<q.length;i++)a[i]=q[i]*o.s;return a};
+function netFrom(m){const sz=m.sizes,layers=[];for(let l=0;l<sz.length-1;l++){const W=typeof m.W[l]==='string'?fb64(m.W[l]):dq8(m.W[l]),b=Array.from(fb64(m.B[l]));const rows=[];for(let i=0;i<sz[l];i++)rows.push(Array.from(W.subarray(i*sz[l+1],(i+1)*sz[l+1])));layers.push({W:rows,b})}return {labels:m.labels,layers,custom:true,kind:m.kind||'frame'}}
 
 // ---------- teacher studio ----------
 let samplesMeta=null;
@@ -1155,21 +1197,79 @@ function openSignForm(id){
   showSheet('signForm');
 }
 // recorder
-let rStream=null,rRaf=0,rBuf=[],rTarget=0,rLastT=-1,rLast=0;
+let rStream=null,rRaf=0,rBuf=[],rTarget=0,rLastT=-1,rLast=0,rOn=0,rFrames=[];const REC_MAX=20000;
+$('rFile').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)rVideo(f)});
 async function rStart(){
   try{rStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false})}catch(e){$('rMsg').hidden=false;$('rMsg').firstElementChild.textContent=t('camDenied');return}
   const v=$('rVid');v.srcObject=rStream;v.hidden=false;$('rMsg').hidden=true;await v.play();$('rCam').textContent=t('camOff');
   await loadAI();if(mode!=='VIDEO'){await lm.setOptions({runningMode:'VIDEO'});mode='VIDEO'}
   $('rRec').disabled=false;cancelAnimationFrame(rRaf);rLoop();
 }
-function rStop(){cancelAnimationFrame(rRaf);rStream?.getTracks().forEach(x=>x.stop());rStream=null;const v=$('rVid');v.srcObject=null;v.hidden=true;$('rMsg').hidden=false;$('rCam').textContent=t('camOn');$('rRec').disabled=true;rTarget=0}
+function rStop(){rOn=0;rFrames=[];$('rRec').textContent=t('recGo');cancelAnimationFrame(rRaf);rStream?.getTracks().forEach(x=>x.stop());rStream=null;const v=$('rVid');v.srcObject=null;v.hidden=true;$('rMsg').hidden=false;$('rCam').textContent=t('camOn');$('rRec').disabled=true;rTarget=0}
 function rLoop(){
   rRaf=requestAnimationFrame(rLoop);const v=$('rVid');if(!lm||v.readyState<2||v.currentTime===rLastT)return;rLastT=v.currentTime;
   const res=lm.detectForVideo(toWork(v,v.videoWidth,v.videoHeight),performance.now());
   drawOn($('rOv'),res,true,v.videoWidth,v.videoHeight);
-  if(rTarget>0){const f=feats(res),now=performance.now();
-    if(!f){$('rTxt').textContent=t('recShow');return}
-    if(now-rLast>66){rBuf.push(f);rLast=now;rTarget--;$('rBar').style.width=((50-rTarget)/50*100)+'%';recCount();if(rTarget===0)rSave()}}
+  if(rOn){const now=performance.now(),fr=frameOf(res,now-rOn);
+    if(fr&&now-rLast>55){rFrames.push(fr);rLast=now}
+    $('rBar').style.width=Math.min(100,(now-rOn)/REC_MAX*100)+'%';
+    $('rTxt').textContent=fr?tf('recSecs',{s:((now-rOn)/1000).toFixed(0)}):t('recShow');
+    if(now-rOn>=REC_MAX)rFinish()}
+}
+async function rFinish(){
+  const fr=rFrames;rOn=0;rFrames=[];$('rRec').textContent=t('recGo');$('rBar').style.width='0%';
+  const clips=cutClips(fr);if(!clips.length){$('rTxt').textContent=t('recShort');return}
+  await rSaveClips(clips,'camera');
+}
+async function rSaveClips(clips,src){
+  const sign=$('recSign').value;if(!sign||!clips.length)return;
+  try{
+    for(let i=0;i<clips.length;i+=40){const part=clips.slice(i,i+40),data=new Float32Array(part.length*SEQ_D);part.forEach((c,k)=>data.set(c,k*SEQ_D));
+      const sidd=`${sign}-${String(uid).slice(-8)}-${Date.now()}-${i}`;await db.doc('samples/'+sidd).set({_id:sidd,sign,by:uid,kind:'clip',n:part.length,src,data:b64f(data),at:Date.now()})}
+    (samplesMeta[sign]??={n:0,by:new Set(),mine:0});samplesMeta[sign].n+=clips.length;samplesMeta[sign].mine+=clips.length;samplesMeta[sign].by.add(uid);
+    if(custom[sign]&&!custom[sign].kf){const kf=medoidKF(clips.map(c=>c.subarray(4*FF,4*FF+128)));if(kf)await db.doc('signs/'+sign).update({kf})}
+    $('rTxt').textContent=tf('clipSaved',{n:clips.length})+' '+tf('recCount',{n:samplesMeta[sign].mine,t:samplesMeta[sign].n});renderStudioRows();
+  }catch(e){$('rTxt').textContent=String(e.message||e)}
+}
+async function videoClips(file,onProg){
+  // the video plays (muted, out of sight) and each new frame is read as it is shown, about 15 a second
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+  v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.append(v);
+  const url=URL.createObjectURL(file);v.src=url;const frames=[];
+  try{
+    await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error(t('vidBad')))});
+    const lim=Math.min(isFinite(v.duration)?v.duration:0,120);if(lim<1)throw new Error(t('vidBad'));
+    // slow devices: playback slows down so that no frames are skipped
+    let ema=0;const read=s=>{const t0=performance.now(),res=lm.detectForVideo(toWork(v,v.videoWidth,v.videoHeight),t0);const fr=frameOf(res,s*1000);if(fr)frames.push(fr);
+      const dt=(performance.now()-t0)/1000;ema=ema?ema*.8+dt*.2:dt;try{v.playbackRate=Math.max(.1,Math.min(1,(1/15)/(ema*1.4)))}catch(e){}return res};
+    let played=false;
+    try{
+      await v.play();played=true;let last=-1,n=0;
+      await new Promise(done=>{let fin=false;const end=()=>{if(!fin){fin=true;v.pause();done()}};v.onended=end;
+        const step=(_,meta)=>{if(fin)return;const s=meta?meta.mediaTime:v.currentTime;
+          if(s-last>=1/16){last=s;const res=read(s);if(++n%6===0)onProg?.(s,lim,res,v)}
+          if(v.ended||s>=lim-.02){end();return}
+          v.requestVideoFrameCallback?v.requestVideoFrameCallback(step):requestAnimationFrame(()=>step())};
+        v.requestVideoFrameCallback?v.requestVideoFrameCallback(step):requestAnimationFrame(()=>step());
+        let seen=0;const dog=setInterval(()=>{if(fin){clearInterval(dog);return}if(frames.length+n===seen){clearInterval(dog);end()}seen=frames.length+n},5000)});
+    }catch(e){if(played)throw e}
+    if(!played){ // this browser would not play it out of sight: step through it instead
+      const seek=s=>new Promise(ok=>{v.onseeked=()=>ok();v.currentTime=s});
+      for(let s=0,k=0;s<lim;s+=1/15,k++){await seek(s);const res=read(s);if(k%6===0){onProg?.(s,lim,res,v);await new Promise(r=>setTimeout(r,0))}}
+    }
+  }finally{URL.revokeObjectURL(url);v.remove()}
+  return cutClips(frames);
+}
+// an uploaded video is read frame by frame (about 15 a second) on this device; the video itself is never uploaded anywhere
+async function rVideo(file){
+  const txt=$('rTxt'),bar=$('rBar');if(!file||!$('recSign').value)return;
+  if(rOn)rFinish();txt.textContent=t('loading')+'…';
+  try{
+    await loadAI();if(mode!=='VIDEO'){await lm.setOptions({runningMode:'VIDEO'});mode='VIDEO'}
+    const clips=await videoClips(file,(s,lim,res,v)=>{bar.style.width=(s/lim*100)+'%';txt.textContent=tf('vidRead',{a:s.toFixed(0),b:lim.toFixed(0)});drawOn($('rOv'),res,false,v.videoWidth,v.videoHeight)});
+    bar.style.width='0%';drawOn($('rOv'),null);if(!clips.length){txt.textContent=t('vidNone');return}
+    await rSaveClips(clips,'video');
+  }catch(e){bar.style.width='0%';txt.textContent=String(e.message||e)}
 }
 async function rSave(){
   const sign=$('recSign').value;if(!rBuf.length)return;const data=new Float32Array(rBuf.length*128);rBuf.forEach((f,i)=>data.set(f,i*128));
@@ -1211,28 +1311,32 @@ async function train(){
     const base=await (await fetch('base.json')).json(),BX=fb64(base.X),by=Uint8Array.from(atob(base.y),c=>c.charCodeAt(0)),bt=Uint8Array.from(atob(base.test),c=>c.charCodeAt(0));
     const q=await db.collection('samples').get();const bySign={};
     q.docs.forEach(d=>{const v=d.data();if(!(v.sign in custom)&&!BUILTIN.includes(v.sign))return;(bySign[v.sign]??=[]).push(v)});
-    for(const [s,arr] of Object.entries(bySign))if(!BUILTIN.includes(s)&&arr.reduce((a,v)=>a+v.n,0)<20)delete bySign[s];
+    for(const [s,arr] of Object.entries(bySign))if(!BUILTIN.includes(s)&&arr.reduce((a,v)=>a+(v.kind==='clip'?v.n*4:v.n),0)<20)delete bySign[s];
     const labels=[...base.labels,...Object.keys(bySign).filter(s=>!base.labels.includes(s)).sort()];
     const TR=[],TRy=[],TE=[],TEy=[],heldOut=[];
-    for(let i=0;i<base.n;i++){const r=BX.subarray(i*128,(i+1)*128),y=labels.indexOf(base.labels[by[i]]);(bt[i]?TE:TR).push(r);(bt[i]?TEy:TRy).push(y)}
+    // the original signs come from still photos, so they join as clips that do not move (at most 220 per sign for training)
+    const per={};for(let i=0;i<base.n;i++){const k=by[i]+(bt[i]?'t':'r');per[k]=(per[k]||0)+1;if(per[k]>(bt[i]?60:220))continue;const r=BX.subarray(i*128,(i+1)*128),y=labels.indexOf(base.labels[by[i]]);(bt[i]?TE:TR).push(stillVec(r));(bt[i]?TEy:TRy).push(y)}
     for(const [s,arr] of Object.entries(bySign)){const y=labels.indexOf(s),people=[...new Set(arr.map(v=>v.by))];const testP=people.length>=2?people[people.length-1]:null;if(testP)heldOut.push(s);
-      arr.forEach(v=>{const rows=chunks(fb64(v.data));rows.forEach((r,k)=>{const toTest=testP?v.by===testP:(k%5===0);(toTest?TE:TR).push(r);(toTest?TEy:TRy).push(y)})})}
+      arr.forEach(v=>{const all=fb64(v.data),clip=v.kind==='clip',rows=[];if(clip)for(let i=0;i<all.length;i+=SEQ_D)rows.push(all.subarray(i,i+SEQ_D));else chunks(all).forEach((r,k)=>{if(k%2===0)rows.push(stillVec(r))});
+        rows.forEach((r,k)=>{const toTest=testP?v.by===testP:(k%5===0);(toTest?TE:TR).push(r);(toTest?TEy:TRy).push(y)})})}
     if(Object.keys(custom).some(s=>!bySign[s]))out.textContent=t('trNeed');
     // validation split from training rows
     const idx=TR.map((_,i)=>i).sort(()=>Math.random()-.5),nv=Math.round(idx.length*.12),VA=idx.slice(0,nv),TI=idx.slice(nv);
-    const C=labels.length,sz=[128,128,64,C];
+    // every sign gets the same weight in training: signs with fewer clips are repeated (each repeat is varied by the jitter below)
+    {const byC={};TI.forEach(i=>(byC[TRy[i]]??=[]).push(i));const top=Math.max(...Object.values(byC).map(a=>a.length));for(const a of Object.values(byC))for(let k=a.length;k<top;k++)TI.push(a[k%a.length])}
+    const C=labels.length,sz=[SEQ_D,96,64,C];
     const P=[],M=[],V=[];for(let l=0;l<3;l++){const n=sz[l],m=sz[l+1],W=new Float32Array(n*m),s=Math.sqrt(2/n);for(let i=0;i<W.length;i++)W[i]=(Math.random()*2-1)*s*1.7;P.push(W,new Float32Array(m))}
     P.forEach(p=>{M.push(new Float32Array(p.length));V.push(new Float32Array(p.length))});
     const fwd=(x,keep)=>{let h=x;const acts=[x];for(let l=0;l<3;l++){const W=P[2*l],b=P[2*l+1],n=sz[l],m=sz[l+1],o=new Float32Array(m);o.set(b);for(let i=0;i<n;i++){const v=h[i];if(v!==0){const off=i*m;for(let j=0;j<m;j++)o[j]+=v*W[off+j]}}if(l<2)for(let j=0;j<m;j++)if(o[j]<0)o[j]=0;h=o;acts.push(o)}
       let mx=-1e9;for(const v of h)if(v>mx)mx=v;let s=0;const p=new Float32Array(C);for(let j=0;j<C;j++){p[j]=Math.exp(h[j]-mx);s+=p[j]}for(let j=0;j<C;j++)p[j]/=s;return keep?{acts,p}:p};
     const acc=(rows,ys)=>{let ok=0;rows.forEach((r,i)=>{const p=fwd(r);let a=0;for(let j=1;j<C;j++)if(p[j]>p[a])a=j;if(a===ys[i])ok++});return rows.length?ok/rows.length:0};
-    const lr=.002,b1=.9,b2=.999,B=64,EP=40;let step=0,best=-1,bestP=null,wait=0;
+    const lr=.002,b1=.9,b2=.999,B=64,EP=30;let step=0,best=-1,bestP=null,wait=0;
     const G=P.map(p=>new Float32Array(p.length));
     for(let ep=0;ep<EP;ep++){
       TI.sort(()=>Math.random()-.5);
       for(let s0=0;s0<TI.length;s0+=B){
         G.forEach(g=>g.fill(0));const bs=Math.min(B,TI.length-s0);
-        for(let bi=0;bi<bs;bi++){const r=TR[TI[s0+bi]],y=TRy[TI[s0+bi]];const x=new Float32Array(128);for(let i=0;i<128;i++)x[i]=r[i]!==0?r[i]+(Math.random()+Math.random()+Math.random()-1.5)*.04:0;
+        for(let bi=0;bi<bs;bi++){const r0=TR[TI[s0+bi]],y=TRy[TI[s0+bi]],r=Math.random()<.5?mirrorVec(r0):r0,ms=.6+Math.random()*.8;const x=new Float32Array(SEQ_D);for(let i=0;i<SEQ_D;i++){const v=r[i],k=i%FF,g=Math.random()+Math.random()+Math.random()-1.5;x[i]=v===0?0:k>=132?v*ms:k>=128?v+g*.12:v+g*.04}
           const {acts,p}=fwd(x,true);let d=Float32Array.from(p);d[y]-=1;
           for(let l=2;l>=0;l--){const n=sz[l],m=sz[l+1],a=acts[l],W=P[2*l],gW=G[2*l],gb=G[2*l+1];for(let j=0;j<m;j++)gb[j]+=d[j];const nd=new Float32Array(n);
             for(let i=0;i<n;i++){const ai=a[i],off=i*m;let sdot=0;for(let j=0;j<m;j++){if(ai!==0)gW[off+j]+=ai*d[j];sdot+=W[off+j]*d[j]}nd[i]=sdot}
@@ -1242,16 +1346,16 @@ async function train(){
         if((s0/B)%8===0)await new Promise(r=>setTimeout(r,0));
       }
       const va=acc(VA.map(i=>TR[i]),VA.map(i=>TRy[i]));
-      if(va>best+1e-4){best=va;bestP=P.map(p=>p.slice());wait=0}else if(++wait>=6)break;
+      if(va>best+1e-4){best=va;bestP=P.map(p=>p.slice());wait=0}else if(++wait>=5)break;
       bar.style.width=((ep+1)/EP*100)+'%';out.textContent=tf('trEpoch',{e:ep+1,n:EP})+` val ${(va*100).toFixed(1)}%`;
     }
     bestP.forEach((p,k)=>P[k].set(p));bar.style.width='100%';
     // test report
     const conf={};let ok=0;TE.forEach((r,i)=>{const p=fwd(r);let a=0;for(let j=1;j<C;j++)if(p[j]>p[a])a=j;if(a===TEy[i])ok++;else{const k=labels[TEy[i]]+'→'+labels[a];conf[k]=(conf[k]||0)+1}});
     const testAcc=TE.length?ok/TE.length:0;
-    const model={labels,sizes:sz,W:[0,1,2].map(l=>b64f(P[2*l])),B:[0,1,2].map(l=>b64f(P[2*l+1])),acc:testAcc,nTrain:TI.length,nTest:TE.length,heldOut,by:uid,at:Date.now()};
+    const model={labels,sizes:sz,kind:'seq',T:SEQ_T,win:SEQ_WIN,W:[0,1,2].map(l=>q8(P[2*l])),B:[0,1,2].map(l=>b64f(P[2*l+1])),acc:testAcc,nTrain:TI.length,nTest:TE.length,heldOut,by:uid,at:Date.now()};
     const mid='m'+Date.now();model.id=mid;await db.doc('models/'+mid).set(model);await db.doc('config/live').set({model:mid,by:uid,at:Date.now()});
-    for(const s of Object.keys(bySign))if(custom[s]){const rows=[];bySign[s].forEach(v=>rows.push(...chunks(fb64(v.data))));const kf=medoidKF(rows);if(kf)await db.doc('signs/'+s).update({kf})}
+    for(const s of Object.keys(bySign))if(custom[s]){const rows=[];bySign[s].forEach(v=>{const all=fb64(v.data);if(v.kind==='clip'){for(let i=0;i<all.length;i+=SEQ_D)rows.push(all.subarray(i+4*FF,i+4*FF+128))}else rows.push(...chunks(all))});const kf=medoidKF(rows);if(kf)await db.doc('signs/'+s).update({kf})}
     const nm=k=>{const s=SIGNS.find(x=>x.id===k)||custom[k];return s?.w?(s.w[LI()]||s.w[0]):k};
     const worst=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k.split('→').map(nm).join(' → ')+' ('+n+')');
     out.innerHTML='';const p1=document.createElement('p');p1.style.fontWeight='800';p1.style.color='var(--ok)';p1.textContent=tf('trDone',{a:(testAcc*100).toFixed(1)+'%'});out.append(p1);
@@ -1313,15 +1417,15 @@ document.addEventListener('click',async e=>{
     await db.doc('accounts/'+id).delete();renderAdmin();return}
   if(b.id==='quickAdd'){const w=$('quickWord').value.trim();if(!w)return;
     const exists=[...SIGNS,...Object.values(custom)].find(s=>Array.isArray(s.w)&&s.w.some(x=>String(x).toLowerCase()===w.toLowerCase()));
-    if(exists){$('recSign').value=exists.id;$('rTxt').textContent=t('recExists');recCount();return}
+    if(exists){$('recSign').value=exists.id;recCount();$('quickMsg').textContent=tf('recExists',{w:exists.w[LI()]||exists.w[0]});return}
     const sid=(w.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'sign')+'_'+Date.now().toString(36);
     const tr=DICT[w.toLowerCase()]||[],en=$('quickEn').value.trim()||tr[0]||w,zh=$('quickZh').value.trim()||tr[1]||w,W=[w,en,zh];
-    try{await db.doc('signs/'+sid).set({id:sid,w:W,cat:'daily',loc:'front',s:[[],[],[]],by:uid,at:Date.now(),published:true});custom[sid]={id:sid,w:W,cat:'daily',loc:'front',s:[[],[],[]],published:true};await renderStudio();$('recSign').value=sid;$('quickWord').value='';$('quickEn').value='';$('quickZh').value='';$('rTxt').textContent=tf('recAdded',{w})}catch(err){$('rTxt').textContent=String(err.message||err)}
+    try{await db.doc('signs/'+sid).set({id:sid,w:W,cat:'daily',loc:'front',s:[[],[],[]],by:uid,at:Date.now(),published:true});custom[sid]={id:sid,w:W,cat:'daily',loc:'front',s:[[],[],[]],published:true};await renderStudio();$('recSign').value=sid;$('quickWord').value='';$('quickEn').value='';$('quickZh').value='';$('quickMsg').textContent=tf('recAdded',{w})}catch(err){$('quickMsg').textContent=String(err.message||err)}
     return}
   if(b.id==='newSignBtn')openSignForm(null);
   else if(b.id==='trainBtn')train();
   else if(b.id==='rCam')rStream?rStop():rStart();
-  else if(b.id==='rRec'){if(rTarget===0){rTarget=50;$('rBar').style.width='0%'}}
+  else if(b.id==='rRec'){if(rOn)rFinish();else{rOn=performance.now();rFrames=[];rLast=0;b.textContent=t('recStop');$('rBar').style.width='0%'}}
   else if(b.dataset.edit)openSignForm(b.dataset.edit);
   else if(b.dataset.pub){const c=custom[b.dataset.pub];await db.doc('signs/'+c.id).update({published:!c.published})}
   else if(b.dataset.del){if(delArm!==b.dataset.del){delArm=b.dataset.del;b.textContent=t('delAsk');return}delArm=null;const id=b.dataset.del;const q=await db.collection('samples').where('sign','==',id).get();for(const d of q.docs)await db.doc('samples/'+(d.data()._id||d.id)).delete();await db.doc('signs/'+id).delete();renderStudio()}
@@ -1394,7 +1498,7 @@ hot?.ready?hot.ready(start):start(hot?.data??{});
 renderGate();initAccount();
 setTimeout(()=>{if(!acctReady){acctReady=true;renderGate()}},12000);
 renderAcct();
-window.__sl={feats,predict,loadAI,get lm(){return lm},get NET(){return NET},Isya};
+window.__sl={feats,predict,loadAI,frameOf,clipVec,cutClips,stillVec,mirrorVec,videoClips,netFrom,q8,dq8,SEQ_D,set NET(n){NET=n},get lm(){return lm},get NET(){return NET},Isya};
 }
 </script>
 </body>
