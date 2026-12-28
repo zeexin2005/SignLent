@@ -768,7 +768,15 @@ function renderPractice(){
 }
 let lm=null,NET=null,aiP=null,stream=null,raf=0,hist=[],held=0,lastVT=-1,mode='VIDEO';
 const work=document.createElement('canvas'),wctx=work.getContext('2d');
+// AI files are kept in the browser's cache after the first visit, so later visits start almost at once
+const AI_CACHE='signlent-ai-v1';
 async function fetchProgress(url,onBytes){
+  let cache=null;try{cache=await caches.open(AI_CACHE);const hit=await cache.match(url);if(hit){const b=new Uint8Array(await hit.arrayBuffer());onBytes(b.length);return b}}catch(e){cache=null}
+  const b=await fetchNet(url,onBytes);
+  if(cache)try{await cache.put(url,new Response(b))}catch(e){}
+  return b;
+}
+async function fetchNet(url,onBytes){
   const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
   if(!r.body)return new Uint8Array(await r.arrayBuffer());
   const rd=r.body.getReader(),parts=[];let n=0;
@@ -806,10 +814,10 @@ function feats(res){
 }
 function predict(x){let h=x;NET.layers.forEach((L,li)=>{const W=L.W,out=L.b.slice();for(let i=0;i<h.length;i++){const v=h[i];if(v){const r=W[i];for(let j=0;j<out.length;j++)out[j]+=v*r[j]}}h=li<NET.layers.length-1?out.map(v=>v>0?v:0):out});const m=Math.max(...h),e=h.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s)}
 const flipOn=()=>$('flip').checked;
-function toWork(src,w,h){const sc=Math.min(1,640/w);work.width=Math.round(w*sc);work.height=Math.round(h*sc);wctx.save();if(flipOn()){wctx.translate(work.width,0);wctx.scale(-1,1)}wctx.drawImage(src,0,0,work.width,work.height);wctx.restore();return work}
+function toWork(src,w,h){const sc=Math.min(1,480/w);work.width=Math.round(w*sc);work.height=Math.round(h*sc);wctx.save();if(flipOn()){wctx.translate(work.width,0);wctx.scale(-1,1)}wctx.drawImage(src,0,0,work.width,work.height);wctx.restore();return work}
 const CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function drawHands(res,mirrorView,srcW,srcH){
-  const c=$('ov'),r=c.getBoundingClientRect();c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+  const c=$('ov'),r=c.getBoundingClientRect(),dw=Math.round(r.width*devicePixelRatio),dh=Math.round(r.height*devicePixelRatio);if(c.width!==dw||c.height!==dh){c.width=dw;c.height=dh}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
   if(!res?.landmarks)return;
   const sc=Math.max(c.width/srcW,c.height/srcH),ox=(c.width-srcW*sc)/2,oy=(c.height-srcH*sc)/2,fx=mirrorView!==flipOn();
   g.lineWidth=3*devicePixelRatio;g.strokeStyle='#20b8a8';g.fillStyle='#fff';
@@ -828,9 +836,12 @@ function success(){
   ring(100,true);say('cOk','happy');$('nextBtn').hidden=false;
   $('picker').querySelector(`[data-pick="${target}"]`)?.insertAdjacentHTML('afterbegin',ic('check'));
 }
+let lastDet=0;
 function loop(){
   raf=requestAnimationFrame(loop);
-  const v=$('vid');if(!lm||v.readyState<2||v.currentTime===lastVT)return;lastVT=v.currentTime;
+  const v=$('vid');if(!lm||v.readyState<2||v.currentTime===lastVT)return;
+  // about 20 checks a second is plenty for a held sign and keeps phones responsive
+  const now=performance.now();if(now-lastDet<45)return;lastDet=now;lastVT=v.currentTime;
   const res=lm.detectForVideo(toWork(v,v.videoWidth,v.videoHeight),performance.now());
   drawHands(res,true,v.videoWidth,v.videoHeight);
   const f=feats(res);
@@ -1334,6 +1345,8 @@ function route(){
   hideSheets();
   if(sec==='studio'){$('stH').textContent=t(NAVL[v]);$('stHp').textContent=t(NAVL[v]+'P')}
   if(sec==='admin'){$('adH').textContent=t(NAVL[v]);$('adHp').textContent=v==='admin'?'':t(NAVL[v]+'P')}
+  // start loading the AI as soon as someone opens a page that uses it, not when they press the button
+  if(v==='practice'||v==='record')setTimeout(()=>loadAI().catch(()=>{}),300);
   ({home:renderHome,learn:renderLearn,practice:renderPractice,quiz:renderQuiz,groups:renderGroups,about:renderAbout,teach:renderTeach,signs:renderStudio,record:renderStudio,train:renderTrainView,admin:renderAdmin,members:renderAdmin,progress:renderAdmin,models:renderAdmin})[v]();
   window.scrollTo(0,0);
 }
